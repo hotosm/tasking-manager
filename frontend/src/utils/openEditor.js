@@ -119,14 +119,16 @@ export const formatExtraParams = (values) => {
 export const sendJosmCommands = async (project, tasks, selectedTasks, windowSize, taskBbox) => {
   await loadTasksBoundaries(project, selectedTasks);
   await loadImageryonJosm(project);
-  await selectedTasks.map(
-    async (task, n) =>
-      await loadOsmDataToTasks(
-        project,
-        taskBbox ? taskBbox : getSelectedTasksBBox(tasks, [task]),
-        n === 0 ? true : false,
-      ),
-  );
+  // Deliberately loading these sequentially.
+  // The first download creates the layer used by later downloads. On Safari,
+  // concurrent commands can interrupt each other in the shared popup.
+  for (const [n, task] of selectedTasks.entries()) {
+    await loadOsmDataToTasks(
+      project,
+      taskBbox ? taskBbox : getSelectedTasksBBox(tasks, [task]),
+      n === 0,
+    );
+  }
   return true;
 };
 
