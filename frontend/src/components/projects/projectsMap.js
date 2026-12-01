@@ -89,6 +89,7 @@ export const maplibreLayerDefn = (map, mapResults, clickOnProjectID, disablePoiC
 export const ProjectsMap = ({ mapResults, fullProjectsQuery, setQuery, className }) => {
   const mapRef = createRef();
   const [map, setMapObj] = useState(null);
+  const [isMapLoaded, setIsMapLoaded] = useState(false);
   useSetRTLTextPlugin();
 
   const clickOnProjectID = useCallback(
@@ -129,34 +130,28 @@ export const ProjectsMap = ({ mapResults, fullProjectsQuery, setQuery, className
     // eslint-disable-next-line
   }, []);
 
+  /* isStyleLoaded() also goes false whenever tiles are loading, after 'load'
+   * has already fired, so remember the 'load' event itself */
+  useLayoutEffect(() => {
+    if (map === null) return;
+    map.on('load', () => setIsMapLoaded(true));
+  }, [map]);
+
   useLayoutEffect(() => {
     /* docs: https://docs.mapbox.com/mapbox-gl-js/example/cluster/ */
 
-    const someResultsReady = mapResults && mapResults.features && mapResults.features.length > 0;
+    const resultsLoaded = mapResults && Array.isArray(mapResults.features);
+    if (!isMapLoaded || !resultsLoaded) return;
 
-    const mapReadyProjectsReady =
-      map !== null &&
-      map.isStyleLoaded() &&
-      map.getSource('projects') === undefined &&
-      someResultsReady;
-    const projectsReadyMapLoading =
-      map !== null &&
-      !map.isStyleLoaded() &&
-      map.getSource('projects') === undefined &&
-      someResultsReady;
-
-    /* set up style/sources for the map, either immediately or on base load */
-    if (mapReadyProjectsReady) {
+    /* an empty result has to go through too, otherwise the previous search's
+     * markers stay on the map */
+    const source = map.getSource('projects');
+    if (source === undefined) {
       maplibreLayerDefn(map, mapResults, clickOnProjectID);
-    } else if (projectsReadyMapLoading) {
-      map.on('load', () => maplibreLayerDefn(map, mapResults, clickOnProjectID));
+    } else {
+      source.setData(mapResults);
     }
-
-    /* refill the source on mapResults changes */
-    if (map !== null && map.getSource('projects') !== undefined && someResultsReady) {
-      map.getSource('projects').setData(mapResults);
-    }
-  }, [map, mapResults, clickOnProjectID]);
+  }, [map, isMapLoaded, mapResults, clickOnProjectID]);
 
   if (!isWebglSupported()) {
     return <WebglUnsupported className={`h-100 w-100  ${className || ''}`} />;
