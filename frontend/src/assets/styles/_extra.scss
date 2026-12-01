@@ -717,3 +717,14 @@ div.messageBodyLinks {
 .mr-auto {
   margin-right: auto;
 }
+
+// Task number labels in the embedded iD editor: hide iD's point marker and
+// centre the text on the task (iD offsets data labels 11px to the right).
+#id-container .layer-mapdata path.task-labels {
+  display: none;
+}
+#id-container .layer-mapdata text.task-labels {
+  font-size: 14px;
+  text-anchor: middle;
+  transform: translateX(-11px);
+}

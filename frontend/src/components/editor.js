@@ -16,13 +16,22 @@ import {
 
 const officialID = captureIdEditorPackage();
 
-export default function Editor({ setDisable, comment, presets, imagery, gpxUrl, extraIdParams }) {
+export default function Editor({
+  setDisable,
+  comment,
+  presets,
+  imagery,
+  gpxUrl,
+  taskLabels,
+  extraIdParams,
+}) {
   const dispatch = useDispatch();
   const intl = useIntl();
   const session = useSelector((state) => state.auth.session);
   const iDContext = useSelector((state) => state.editor.context);
   const locale = useSelector((state) => state.preferences.locale);
   const [customImageryIsSet, setCustomImageryIsSet] = useState(false);
+  const [gpxGeojson, setGpxGeojson] = useState(null);
   // Read via a ref, so a mid-session imagery change can't re-run the init
   // effect below — its warm branch calls reset(), which drops unsaved edits.
   const imageryRef = useRef(imagery);
@@ -130,7 +139,7 @@ export default function Editor({ setDisable, comment, presets, imagery, gpxUrl, 
             nameNode.textContent = intl.formatMessage(messages.gpxNameAttribute, {
               projectId: projectId[0],
             });
-            iDContext.layers().layer('data').geojson(gpx(gpxData));
+            setGpxGeojson(gpx(gpxData));
           })
           .catch((error) => {
             console.error('Error loading GPX data');
@@ -158,6 +167,21 @@ export default function Editor({ setDisable, comment, presets, imagery, gpxUrl, 
       });
     }
   }, [session, iDContext, setDisable, presets, locale, gpxUrl, intl]);
+
+  // Separate from the init effect: re-running that resets iD and drops unsaved edits.
+  useEffect(() => {
+    if (!iDContext || !gpxGeojson) return;
+    iDContext
+      .layers()
+      .layer('data')
+      .geojson({
+        type: 'FeatureCollection',
+        features: [
+          ...gpxGeojson.features,
+          ...(taskLabels?.features || []).map((f) => ({ ...f, __layerID__: 'task-labels' })),
+        ],
+      });
+  }, [iDContext, gpxGeojson, taskLabels]);
 
   return <div className="w-100 vh-minus-69-ns" id="id-container"></div>;
 }
