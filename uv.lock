@@ -766,14 +766,14 @@ wheels = [
 
 [[package]]
 name = "pg-nearest-city"
-version = "2.0.0"
+version = "3.0.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "psycopg" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/aa/43/e01d67392300de0650a305b553f6cb2bb842fb89996d214a4709d982e704/pg_nearest_city-2.0.0.tar.gz", hash = "sha256:43b9a729ab1e230073734f2034d151593ae3aa075128852fd33755c2f01999f8", size = 6619548 }
+sdist = { url = "https://files.pythonhosted.org/packages/7f/7e/55f48d63d6b3acffaf7a14e178a769839429f8e80a05b5d2dccbceb2b339/pg_nearest_city-3.0.1.tar.gz", hash = "sha256:c9f7d1cddec349d6a036731b24df124c2fae5876904c30b84b7a965361d3fd7d", size = 8177325 }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c4/84/88f907e44be18048d77080ed1a67fb678edcf24fe93cefa094bd2cce974e/pg_nearest_city-2.0.0-py3-none-any.whl", hash = "sha256:51df615e5ffe080e0fce2ec2b251b852e9e08855852c2e29796a65aa0346b21a", size = 6549112 },
+    { url = "https://files.pythonhosted.org/packages/2c/42/45c44e360c9f1a2dc509aff8e6cade2502bbe86b8021e646424c506fcb26/pg_nearest_city-3.0.1-py3-none-any.whl", hash = "sha256:0afb960eafd1d83f6908aac9e5bf7079638b022bad364b9d29f1004f8e18e059", size = 8022179 },
 ]
 
 [[package]]
@@ -1295,7 +1295,7 @@ requires-dist = [
     { name = "numpy", specifier = "==1.26.4" },
     { name = "oauthlib", specifier = "==3.2.2" },
     { name = "pandas", specifier = "==2.2.2" },
-    { name = "pg-nearest-city", specifier = ">=2.0.0" },
+    { name = "pg-nearest-city", specifier = ">=3.0.1" },
     { name = "pydantic", specifier = "==2.5.3" },
     { name = "pydantic-settings", specifier = "==2.1.0" },
     { name = "pyinstrument", specifier = "==4.6.2" },
