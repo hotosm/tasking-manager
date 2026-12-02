@@ -145,7 +145,11 @@ class MessageService:
                 MessageService.get_project_link(
                     project_id, project_info.name, highlight=True
                 ),
-                markdown(message_dto.message, output_format="html"),
+                markdown(
+                    text=message_dto.message,
+                    output_format="html",
+                    extensions=["pymdownx.saneheaders"],
+                ),
             )
             messages = []
             for contributor in contributors:
