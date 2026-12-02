@@ -118,7 +118,7 @@ class TestMessageService:
             )
 
         mock_push_message.assert_called()
-        message = mock_push_message.call_args.args[0][0]['message'].message
+        message = mock_push_message.call_args.args[0][0]["message"].message
         assert "#mappers test message" in message
 
     @patch.object(MessageService, "_push_messages", new_callable=AsyncMock)
