@@ -81,16 +81,22 @@ class TestMessageService:
         # Assert
         mock_push_message.assert_called()
 
+    @patch.object(Message, "get_all_contributors")
     @patch.object(MessageService, "_push_messages", new_callable=AsyncMock)
-    async def test_send_message_to_all_contributors(self, mock_push_message):
+    async def test_send_message_to_all_contributors(
+        self,
+        mock_push_message,
+        mock_get_all_contributors,
+    ):
         # Arrange - create DB-backed fixtures as before
         canned_project, canned_author, canned_project_id = await create_canned_project(
             self.db
         )
+        mock_get_all_contributors.return_value = [self.test_user.id]
 
         message_dto = MessageDTO(
             subject="Test subject",
-            message="Test message",
+            message="#mappers test message",
             from_user_id=canned_author.id,
         )
         message_dto.message_id = 12
@@ -112,6 +118,8 @@ class TestMessageService:
             )
 
         mock_push_message.assert_called()
+        message = mock_push_message.call_args.args[0][0]['message'].message
+        assert "#mappers test message" in message
 
     @patch.object(MessageService, "_push_messages", new_callable=AsyncMock)
     async def test_send_message_after_comment(self, mock_push_message):
