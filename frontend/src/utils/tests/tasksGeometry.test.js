@@ -99,6 +99,16 @@ describe('getTaskNumberLabels', () => {
     expect(labels.features[0].geometry.coordinates).toStrictEqual([4, 4]);
   });
 
+  it('does not throw on a task with an unclosed ring', () => {
+    const unclosed = square(30, 30, 9);
+    unclosed.geometry.coordinates[0].pop();
+    const labels = getTaskNumberLabels(
+      { type: 'FeatureCollection', features: [unclosed, square(0, 0, 20)] },
+      [9, 20],
+    );
+    expect(labels.features.map((f) => f.properties.name)).toStrictEqual(['#9', '#20']);
+  });
+
   it('works with the task geometries returned by the API', () => {
     const labels = getTaskNumberLabels(tasksGeojson, [1, 2]);
     expect(labels.features.map((f) => f.properties.name)).toStrictEqual(['#1', '#2']);

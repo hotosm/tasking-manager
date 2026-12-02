@@ -1,4 +1,4 @@
-import { featureCollection, point, polygon } from '@turf/helpers';
+import { featureCollection, point } from '@turf/helpers';
 import area from '@turf/area';
 import bbox from '@turf/bbox';
 import centroid from '@turf/centroid';
@@ -25,9 +25,11 @@ export function getTaskNumberLabels(tasks, selectedTaskIds) {
     .filter((task) => selectedTaskIds.includes(task.properties?.taskId) && task.geometry)
     .map((task) => {
       const { type, coordinates } = task.geometry;
-      const parts = (type === 'MultiPolygon' ? coordinates : [coordinates]).map((rings) =>
-        polygon(rings),
-      );
+      // Plain geometries, not turf polygon(), which throws on a malformed ring.
+      const parts = (type === 'MultiPolygon' ? coordinates : [coordinates]).map((rings) => ({
+        type: 'Polygon',
+        coordinates: rings,
+      }));
       const largest = parts.reduce((a, b) => (area(b) > area(a) ? b : a));
       return point(centroid(largest).geometry.coordinates, { name: `#${task.properties.taskId}` });
     });
