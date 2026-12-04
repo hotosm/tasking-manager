@@ -164,12 +164,14 @@ describe('Submitting Mapping Status for a Task', () => {
   //   await waitFor(() => expect(router.state.location.pathname).toBe('/projects/123/tasks/'));
   // });
 
-  it('should redirect to login page if the user is not logged in', async () => {
+  it('should send visitors who are not logged in to the public project page', async () => {
+    // The embedded iD puts this page's URL in each changeset's `host` tag, so people
+    // reviewing those edits land here without an account.
     act(() => {
       store.dispatch({ type: 'SET_TOKEN', token: null });
     });
     const { router } = setup();
-    await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/projects/123'));
   });
 });
 

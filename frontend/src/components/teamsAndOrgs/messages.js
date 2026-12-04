@@ -153,6 +153,10 @@ export default defineMessages({
     id: 'management.campaigns',
     defaultMessage: 'Campaigns',
   },
+  oeg: {
+    id: 'management.oeg',
+    defaultMessage: 'Organised editing',
+  },
   campaign: {
     id: 'management.campaign',
     defaultMessage: 'Campaign',
@@ -433,6 +437,24 @@ export default defineMessages({
   campaignInfo: {
     id: 'management.titles.campaign_information',
     defaultMessage: 'Campaign information',
+  },
+  campaignWikiUrl: {
+    id: 'management.campaigns.fields.wiki_url',
+    defaultMessage: 'OSM wiki page (Organised Editing)',
+  },
+  campaignWikiUrlHelp: {
+    id: 'management.campaigns.fields.wiki_url.help',
+    defaultMessage:
+      'The Organised_Editing/Activities page that documents this campaign. Projects in the campaign that have no wiki link of their own show this one on their project page.',
+  },
+  campaignWikiUrlInvalid: {
+    id: 'management.campaigns.fields.wiki_url.invalid',
+    defaultMessage: 'Use a page on wiki.openstreetmap.org (or osm.wiki).',
+  },
+  campaignWikiUrlLegacy: {
+    id: 'management.campaigns.fields.wiki_url.legacy',
+    defaultMessage:
+      'This link is not an OSM wiki page, so the campaign’s projects will not show it. Replace it with the campaign’s Organised_Editing/Activities page.',
   },
   licenseInfo: {
     id: 'management.titles.license_information',

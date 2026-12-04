@@ -40,12 +40,40 @@ describe('Task Selection Page', () => {
     };
   };
 
-  it('should redirect to login page if the user is not logged in', () => {
+  it('should let visitors who are not logged in read the tasks tab', async () => {
     act(() => {
       store.dispatch({ type: 'SET_TOKEN', token: null });
       store.dispatch({ type: 'SET_LOCALE', locale: 'en-US' });
     });
     setup();
+    expect((await screen.findAllByText('Sample Project')).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Login Page')).not.toBeInTheDocument();
+  });
+
+  it('should still redirect to login page for tabs that are not public', () => {
+    act(() => {
+      store.dispatch({ type: 'SET_TOKEN', token: null });
+      store.dispatch({ type: 'SET_LOCALE', locale: 'en-US' });
+    });
+    render(
+      <MemoryRouter initialEntries={['/projects/123/unknown']}>
+        <Routes>
+          <Route
+            path="projects/:id/:tabname"
+            element={
+              <QueryClientProviders>
+                <QueryParamProvider adapter={ReactRouter6Adapter}>
+                  <ReduxIntlProviders>
+                    <SelectTask />
+                  </ReduxIntlProviders>
+                </QueryParamProvider>
+              </QueryClientProviders>
+            }
+          />
+          <Route path="/login" element={<div>Login Page</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
     expect(screen.getByText('Login Page')).toBeInTheDocument();
   });
 

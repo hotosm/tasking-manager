@@ -15,6 +15,7 @@ export function ManagementMenu({ isAdmin }: Object) {
     'licenses',
     'badges',
     'levels',
+    'oeg',
   ];
 
   // non admin users can only see the three first items

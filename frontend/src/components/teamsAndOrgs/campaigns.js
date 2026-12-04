@@ -11,6 +11,7 @@ import { Management } from './management';
 import { Button } from '../button';
 import { HashtagIcon } from '../svgIcons';
 import { TextField } from '../formInputs';
+import { isOsmWikiUrl } from '../../utils/oeg';
 
 export function CampaignsManagement({ campaigns, userDetails, isCampaignsFetched }) {
   const [query, setQuery] = useState('');
@@ -114,9 +115,48 @@ export function CampaignInformation(props) {
           required
         />
       </div>
+      <div className="cf">
+        <label className={labelClasses} htmlFor="url">
+          <FormattedMessage {...messages.campaignWikiUrl} />
+        </label>
+        {/* keep '' (instead of undefined) so clearing the link is saved too */}
+        <Field name="url" validate={validateCampaignWikiUrl} parse={(value) => value}>
+          {({ input, meta }) => (
+            <>
+              <input
+                {...input}
+                id="url"
+                type="url"
+                className={fieldClasses}
+                placeholder="https://wiki.openstreetmap.org/wiki/Organised_Editing/Activities/..."
+              />
+              {meta.error && meta.touched && (
+                <span className="db f6 red pt1" role="alert">
+                  <FormattedMessage {...messages.campaignWikiUrlInvalid} />
+                </span>
+              )}
+              {!meta.error && input.value && !isOsmWikiUrl(input.value) && (
+                <span className="db f6 blue-dark pt1" role="status">
+                  <FormattedMessage {...messages.campaignWikiUrlLegacy} />
+                </span>
+              )}
+            </>
+          )}
+        </Field>
+        <span className="db f6 blue-grey pt2 lh-copy">
+          <FormattedMessage {...messages.campaignWikiUrlHelp} />
+        </span>
+      </div>
     </>
   );
 }
+
+// Empty is allowed; a new value must be an OSM wiki page, because every project in the
+// campaign shows it as its activity documentation. A link the campaign already had
+// (saved before this field was a wiki page) is left alone so the campaign can still be
+// saved; projects ignore it because it isn't a wiki page.
+export const validateCampaignWikiUrl = (value, allValues, meta) =>
+  !value || isOsmWikiUrl(value) || value === meta?.initial ? undefined : 'invalidWikiUrl';
 
 CampaignInformation.propTypes = {};
 

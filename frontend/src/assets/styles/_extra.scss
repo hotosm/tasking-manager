@@ -717,3 +717,9 @@ div.messageBodyLinks {
 .mr-auto {
   margin-right: auto;
 }
+
+// Organised Editing Guidelines dialog: readable width on desktop, almost full width on
+// phones. Two classes so it wins over the global `.popup-content` widths above.
+.popup-content.oeg-popup-content {
+  width: min(36rem, 94vw) !important;
+}

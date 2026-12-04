@@ -8,7 +8,9 @@ import { useProjectSummaryQuery, useProjectQuery } from '../api/projects';
 import { Preloader } from '../components/preloader';
 import PrivateProjectError from '../components/projectDetail/privateProjectError';
 
-const publicRoutes = ['/instructions'];
+// Read-only for visitors who are not logged in, so anyone reviewing an organised
+// editing activity can see its tasks and contributors (mapping still needs a login)
+const publicRoutes = ['/instructions', '/tasks', '/contributions'];
 
 export function SelectTask() {
   const { id } = useParams();
