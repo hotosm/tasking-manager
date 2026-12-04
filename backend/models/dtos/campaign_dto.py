@@ -59,6 +59,14 @@ class ListCampaignDTO(BaseModel):
     name: Optional[str] = None
 
 
+class ProjectCampaignDTO(BaseModel):
+    """A campaign as listed in a project, with its Organised Editing wiki page"""
+
+    id: Optional[int] = None
+    name: Optional[str] = None
+    url: Optional[str] = None
+
+
 class CampaignListDTO(BaseModel):
     """DTO used to define available campaigns"""
 

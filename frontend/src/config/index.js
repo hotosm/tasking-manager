@@ -10,6 +10,8 @@ export const OHSOME_STATS_BASE_URL =
   process.env.REACT_APP_OHSOME_STATS_BASE_URL || 'https://ohsome-now.heigit.org';
 export const OHSOME_STATS_TOPICS =
   process.env.REACT_APP_OHSOME_STATS_TOPICS || 'road,waterway,building,poi';
+// Public address of this Tasking Manager (TM_APP_BASE_URL), used in links shared outside it
+export const BASE_URL = process.env.REACT_APP_BASE_URL || '';
 // APPLICATION SETTINGS
 export const DEFAULT_LOCALE = process.env.REACT_APP_DEFAULT_LOCALE || 'en';
 export const ENVIRONMENT = process.env.REACT_APP_ENVIRONMENT || '';

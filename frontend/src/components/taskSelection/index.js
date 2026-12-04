@@ -135,8 +135,10 @@ export function TaskSelection({ project }: Object) {
 
   // Fetch fresh task geometry on mount. With the cache kept, the stale grid paints
   // immediately (no white screen) while this refetch silently refreshes it.
+  // The tasks endpoint is public (drafts and private projects still need a login),
+  // so the read-only tasks tab works for anonymous visitors too.
   useEffect(() => {
-    if (token) refetchTasks();
+    refetchTasks();
   }, [token, refetchTasks]);
 
   useEffect(() => {
@@ -150,10 +152,10 @@ export function TaskSelection({ project }: Object) {
   // update tasks geometry if there are new tasks (caused by task splits)
   // update tasks state (when activities have changed)
   useEffect(() => {
-    if (tasksData?.features.length !== activities?.activity.length && token) {
+    if (tasksData?.features.length !== activities?.activity.length) {
       refetchTasks();
     }
-  }, [tasksData, activities, refetchTasks, token]);
+  }, [tasksData, activities, refetchTasks]);
 
   // use route instead of local state for active tab states
   const setActiveSection = useCallback(

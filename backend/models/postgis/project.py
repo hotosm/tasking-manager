@@ -38,7 +38,11 @@ from sqlalchemy.orm import backref, relationship
 from backend.config import settings
 from backend.db import Base
 from backend.exceptions import NotFound
-from backend.models.dtos.campaign_dto import CampaignDTO, ListCampaignDTO
+from backend.models.dtos.campaign_dto import (
+    CampaignDTO,
+    ListCampaignDTO,
+    ProjectCampaignDTO,
+)
 from backend.models.dtos.interests_dto import InterestDTO
 from backend.models.dtos.project_dto import (
     CustomEditorDTO,
@@ -60,6 +64,7 @@ from backend.models.postgis.organisation import Organisation
 from backend.models.postgis.priority_area import PriorityArea, project_priority_areas
 from backend.models.postgis.project_chat import ProjectChat
 from backend.models.postgis.project_info import ProjectInfo
+from backend.models.postgis.project_oeg import ProjectOEG
 from backend.models.postgis.statuses import (
     Editors,
     MappingPermission,
@@ -594,6 +599,9 @@ class Project(Base):
                 },
             )
 
+        # Keep the activity's wiki link; the OEG answer is not copied
+        await ProjectOEG.copy_wiki_url(project_id, new_project_id, db)
+
         # Return the new project data
         new_project_query = "SELECT * FROM projects WHERE id = :new_project_id"
         new_project = await db.fetch_one(
@@ -928,6 +936,7 @@ class Project(Base):
             "project_chat",
             "project_partnerships_history",
             "project_partnerships",
+            "project_oeg",
         ]
 
         # Whitelist of allowed table names to prevent SQL injection via
@@ -1870,13 +1879,18 @@ class Project(Base):
             )
 
         campaigns_query = """
-            SELECT c.id, c.name
+            SELECT c.id, c.name, c.url
             FROM campaigns c
             JOIN campaign_projects cp ON c.id = cp.campaign_id
             WHERE cp.project_id = :project_id
         """
         campaigns = await db.fetch_all(campaigns_query, {"project_id": project_id})
-        project_dto.campaigns = [ListCampaignDTO(**c) for c in campaigns]
+        project_dto.campaigns = [ProjectCampaignDTO(**c) for c in campaigns]
+
+        project_dto.oeg = await ProjectOEG.get_dto(project_id, db)
+        project_dto.oeg_wiki_url = await ProjectOEG.get_effective_wiki_url(
+            project_id, db
+        )
 
         priority_areas_query = """
             SELECT ST_AsGeoJSON(pa.geometry) as geojson

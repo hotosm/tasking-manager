@@ -1,6 +1,6 @@
 import json
 from datetime import datetime, timedelta, timezone
-from typing import Tuple
+from typing import Optional, Tuple
 
 import geojson
 from aiocache import Cache, cached
@@ -100,6 +100,28 @@ class ProjectService:
             raise NotFound(sub_code="PROJECT_NOT_FOUND", project_id=project_id)
 
         return row["private"], row["status"]
+
+    @staticmethod
+    async def is_project_visible_to_user(
+        project_id: int, user_id: Optional[int], db: Database
+    ) -> bool:
+        """Whether a user (None for anonymous visitors) may see a project.
+        Published public projects are visible to everyone; private and draft projects
+        follow the project page's rules (get_project_dto_for_mapper)."""
+        is_private, status = await ProjectService.get_project_privacy_and_status(
+            project_id, db
+        )
+        if not is_private and status != ProjectStatus.DRAFT.value:
+            return True
+        if user_id is None:
+            return False
+        try:
+            project_dto = await ProjectService.get_project_dto_for_mapper(
+                project_id, user_id, db, abbrev=True
+            )
+        except ProjectServiceError:
+            return False
+        return project_dto is not None
 
     @staticmethod
     async def auto_unlock_tasks(project_id: int, db: Database):

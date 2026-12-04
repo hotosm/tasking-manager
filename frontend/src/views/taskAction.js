@@ -39,14 +39,13 @@ export function TaskAction({ projectId, action }: Object) {
   }, [dispatch]);
 
   useEffect(() => {
+    // Changesets made in the embedded iD carry this page's URL in their `host` tag.
+    // Send anonymous visitors (often people reviewing those edits) to the public
+    // project page, which explains the activity and lets mappers log in from there.
     if (!token) {
-      navigate('/login', {
-        state: {
-          from: `/projects/${projectId}/${action === 'VALIDATION' ? 'validate' : 'map'}/`,
-        },
-      });
+      navigate(`/projects/${projectId}`, { replace: true });
     }
-  }, [action, navigate, projectId, token]);
+  }, [navigate, projectId, token]);
 
   if (lockedTasksStatus === 'loading') {
     return (

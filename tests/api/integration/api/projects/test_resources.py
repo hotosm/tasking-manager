@@ -48,6 +48,7 @@ from tests.api.helpers.test_helpers import (
     generate_encoded_token,
     return_canned_user,
     create_canned_interest,
+    create_canned_oeg_answer,
     get_canned_json,
 )
 from fastapi import HTTPException
@@ -544,6 +545,10 @@ class TestPatchProjectRestAPI:
 
         self.project_update_body = get_canned_json("canned_project_detail.json")
         self.project_update_body["projectId"] = int(self.test_project_id)
+        # The update body publishes the project, which needs an OEG answer first
+        await create_canned_oeg_answer(
+            self.db, self.test_project_id, self.test_author.id
+        )
 
     async def test_patch_requires_authentication(self, client: AsyncClient):
         resp = await client.patch(self.url)

@@ -20,6 +20,7 @@ describe('ManagementMenu items for', () => {
     expect(screen.getByText('Projects').closest('a').href).toContain('/projects');
     expect(screen.getByText('Organizations').closest('a').href).toContain('/organisations');
     expect(screen.getByText('Teams').closest('a').href).toContain('/teams');
+    expect(screen.getByText('Organised editing').closest('a').href).toContain('/manage/oeg/');
   });
 
   it('non ADMIN users can see only Statistics and other 4 items', () => {
@@ -37,5 +38,6 @@ describe('ManagementMenu items for', () => {
     expect(screen.queryByText('Licenses')).not.toBeInTheDocument();
     expect(screen.queryByText('Campaigns')).not.toBeInTheDocument();
     expect(screen.queryByText('Categories')).not.toBeInTheDocument();
+    expect(screen.queryByText('Organised editing')).not.toBeInTheDocument();
   });
 });
