@@ -16,6 +16,10 @@ import { SettingsForm } from '../components/projectEdit/settingsForm';
 import { ActionsForm } from '../components/projectEdit/actionsForm';
 import { CustomEditorForm } from '../components/projectEdit/customEditorForm';
 import { PartnersForm } from '../components/projectEdit/partnersForm';
+import { OEGForm } from '../components/oeg/projectEditForm';
+import { OEGPublishDialog, OEGErrorMessage } from '../components/oeg/publishDialog';
+import oegMessages from '../components/oeg/messages';
+import { emptyOegDetails, needsOegAnswer, oegPayload } from '../utils/oeg';
 
 import { Button } from '../components/button';
 import { Dropdown } from '../components/dropdown';
@@ -80,6 +84,11 @@ export function ProjectEdit() {
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(false);
   const [option, setOption] = useState('description');
+  // Organised Editing Guidelines: status as last saved, OEG details as last saved
+  const [initialStatus, setInitialStatus] = useState(null);
+  const [savedOeg, setSavedOeg] = useState(null);
+  const [savedCampaigns, setSavedCampaigns] = useState(null);
+  const [oegDialogOpen, setOegDialogOpen] = useState(false);
   const [projectInfo, setProjectInfo] = useState({
     mappingTypes: [],
     mappingEditors: [],
@@ -112,12 +121,58 @@ export function ProjectEdit() {
       try {
         const res = await fetchLocalJSONAPI(`projects/${id}/`, token, 'GET');
         setProjectInfo(res);
+        setInitialStatus(res.status);
+        setSavedOeg(serializeOeg(res.oeg));
+        setSavedCampaigns(campaignIds(res.campaigns));
       } catch (e) {}
     }
     fetchData();
   }, [id, token]);
 
-  const saveChanges = (resolve, reject) => {
+  const patchProject = (info, savedAsDraft = false) =>
+    pushToLocalJSONAPI(`projects/${id}/`, JSON.stringify(info), token, 'PATCH')
+      .then(() => {
+        setInitialStatus(info.status);
+        setSavedCampaigns(campaignIds(info.campaigns));
+        setSuccess(savedAsDraft ? 'oegDraft' : true);
+        setError(null);
+      })
+      .catch((e) =>
+        setError(
+          e.message === 'OEGDeclarationRequired' ? [{ type: 'oeg', subCode: e.message }] : 'SERVER',
+        ),
+      );
+
+  // Saves edits made in the Organised editing tab (a separate API resource)
+  const saveOegIfChanged = async (info) => {
+    if (serializeOeg(info.oeg) === savedOeg) return info;
+    const oeg = await pushToLocalJSONAPI(
+      `projects/${id}/oeg/`,
+      JSON.stringify(oegPayload(emptyOegDetails(info.oeg))),
+      token,
+      'PUT',
+    );
+    setSavedOeg(serializeOeg(oeg));
+    const updated = { ...info, oeg };
+    setProjectInfo(updated);
+    return updated;
+  };
+
+  const handleOegAnswer = (choice, oeg) => {
+    const isFirstPublish = initialStatus !== 'PUBLISHED';
+    const keepAsDraft = choice === 'notYet' && isFirstPublish;
+    const info = {
+      ...projectInfo,
+      oeg: oeg || projectInfo.oeg,
+      ...(keepAsDraft ? { status: initialStatus } : {}),
+    };
+    setSavedOeg(serializeOeg(info.oeg));
+    setProjectInfo(info);
+    setOegDialogOpen(false);
+    return patchProject(info, keepAsDraft);
+  };
+
+  const saveChanges = async () => {
     const [defaultLocaleInfo] = projectInfo.projectInfoLocales.filter(
       (l) => l.locale === projectInfo.defaultLocale,
     );
@@ -186,15 +241,41 @@ export function ProjectEdit() {
     }
     if (missingFields.length > 0) {
       setError(missingFields);
-      return new Promise((resolve, reject) => reject());
-    } else {
-      return pushToLocalJSONAPI(`projects/${id}/`, JSON.stringify(projectInfo), token, 'PATCH')
-        .then((res) => {
-          setSuccess(true);
-          setError(null);
-        })
-        .catch((e) => setError('SERVER'));
+      return Promise.reject();
     }
+    let info = projectInfo;
+    try {
+      info = await saveOegIfChanged(projectInfo);
+    } catch (e) {
+      setError([{ type: 'oeg', subCode: e.message }]);
+      return;
+    }
+    if (needsOegAnswer(info)) {
+      if (campaignIds(info.campaigns) !== savedCampaigns) {
+        // A campaign was added or removed in this edit. Save the edits first, without
+        // changing the status, so the campaign's wiki page counts for the check (the
+        // API reads it from the saved campaigns), then reload the campaigns with
+        // their wiki links for the dialog.
+        try {
+          await pushToLocalJSONAPI(
+            `projects/${id}/`,
+            JSON.stringify({ ...info, status: initialStatus }),
+            token,
+            'PATCH',
+          );
+          const saved = await fetchLocalJSONAPI(`projects/${id}/`, token, 'GET');
+          info = { ...info, campaigns: saved.campaigns, oegWikiUrl: saved.oegWikiUrl };
+          setSavedCampaigns(campaignIds(saved.campaigns));
+          setProjectInfo(info);
+        } catch (e) {
+          setError('SERVER');
+          return;
+        }
+      }
+      setOegDialogOpen(true);
+      return;
+    }
+    return patchProject(info);
   };
   const saveChangesAsync = useAsync(saveChanges);
 
@@ -223,6 +304,7 @@ export function ProjectEdit() {
       { value: 'description', required: true },
       { value: 'instructions', required: true },
       { value: 'metadata', required: true },
+      { value: 'oeg' },
       { value: 'priority_areas' },
       { value: 'imagery' },
       { value: 'permissions' },
@@ -255,6 +337,8 @@ export function ProjectEdit() {
         return <InstructionsForm languages={supportedLanguages} />;
       case 'metadata':
         return <MetadataForm />;
+      case 'oeg':
+        return <OEGForm />;
       case 'partners':
         return <PartnersForm />;
       case 'imagery':
@@ -356,13 +440,33 @@ export function ProjectEdit() {
           }}
         >
           <div className="fl w-70-l w-100 ph0-l ph4-m ph2">{renderForm(option)}</div>
+          {projectInfo.projectId && (
+            <OEGPublishDialog
+              open={oegDialogOpen}
+              projectInfo={projectInfo}
+              isFirstPublish={initialStatus !== 'PUBLISHED'}
+              token={token}
+              onAnswered={handleOegAnswer}
+              onClose={() => setOegDialogOpen(false)}
+            />
+          )}
         </StateContext.Provider>
       </ReactPlaceholder>
     </div>
   );
 }
 
-const ErrorTitle = ({ locale, numberOfMissingFields, type, projectInfo }) => {
+const serializeOeg = (oeg) => JSON.stringify(oegPayload(emptyOegDetails(oeg)));
+const campaignIds = (campaigns) =>
+  (campaigns || [])
+    .map((campaign) => campaign.id)
+    .sort((a, b) => a - b)
+    .join(',');
+
+const ErrorTitle = ({ locale, numberOfMissingFields, type, subCode, projectInfo }) => {
+  if (type === 'oeg') {
+    return <OEGErrorMessage subCode={subCode} />;
+  }
   if (type === 'noTeamsAssigned') {
     // message if mapping or validation permissions is set to team only but no team has been added
     const { teams, mappingPermission, validationPermission } = projectInfo;
@@ -411,6 +515,7 @@ const ErrorMessage = ({ errors, projectInfo }) => {
                 locale={error.locale}
                 numberOfMissingFields={error.fields?.length || 0}
                 type={error.type}
+                subCode={error.subCode}
                 projectInfo={projectInfo}
               />
             </span>
@@ -435,6 +540,9 @@ const SaveStatus = ({ error, success, projectInfo }) => {
   let message = null;
   if (success === true) {
     message = <FormattedMessage {...messages.updateSuccess} />;
+  }
+  if (success === 'oegDraft') {
+    message = <FormattedMessage {...oegMessages.savedAsDraft} />;
   }
   if (error !== null && error !== 'SERVER') {
     message = <ErrorMessage errors={error} projectInfo={projectInfo} />;

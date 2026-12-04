@@ -352,6 +352,15 @@ export const router = createBrowserRouter(
           }}
         />
         <Route
+          path="oeg/"
+          lazy={async () => {
+            const { OEGMissingProjects } = await import(
+              './views/oegMissing' /* webpackChunkName: "oegMissing" */
+            );
+            return { Component: OEGMissingProjects };
+          }}
+        />
+        <Route
           path="campaigns/"
           lazy={async () => {
             const { ListCampaigns } = await import(

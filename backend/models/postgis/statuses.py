@@ -9,6 +9,13 @@ class ProjectStatus(Enum):
     DRAFT = 2
 
 
+class OEGDeclaration(Enum):
+    """How a project manager answered the Organised Editing Guidelines check"""
+
+    FOLLOWED = 1
+    NOT_APPLICABLE = 2
+
+
 class ProjectPriority(Enum):
     """Enum to describe all possible project priority levels"""
 

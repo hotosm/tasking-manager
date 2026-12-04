@@ -814,6 +814,10 @@ export default defineMessages({
     id: 'pages.edit_project.sections.partners',
     defaultMessage: 'Partners',
   },
+  projectEditSection_oeg: {
+    id: 'pages.edit_project.sections.oeg',
+    defaultMessage: 'Organised editing',
+  },
   projectEditSection_priority_areas: {
     id: 'pages.edit_project.sections.priority_areas',
     defaultMessage: 'Priority areas',

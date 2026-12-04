@@ -17,6 +17,7 @@ from backend.models.dtos.project_dto import (
     ProjectInfoDTO,
 )
 from backend.services.organisation_service import OrganisationService
+from backend.services.project_oeg_service import ProjectOEGService
 from backend.services.users.user_service import UserService
 from backend.models.dtos.organisation_dto import ListOrganisationsDTO
 
@@ -27,6 +28,7 @@ from tests.api.helpers.test_helpers import (
     return_canned_user,
     create_canned_organisation,
     create_canned_user,
+    create_canned_oeg_answer,
 )
 
 
@@ -402,11 +404,19 @@ class TestProjectAdminService:
         stub_user.id = 1
         mock_user_get.return_value = stub_user
 
-        # Patch permission helper so it doesn't query DB
-        with patch.object(
-            ProjectAdminService,
-            "is_user_action_permitted_on_project",
-            new=AsyncMock(return_value=True),
+        # Patch permission helper so it doesn't query DB, and the OEG publish
+        # check because the stub project isn't in the DB
+        with (
+            patch.object(
+                ProjectAdminService,
+                "is_user_action_permitted_on_project",
+                new=AsyncMock(return_value=True),
+            ),
+            patch.object(
+                ProjectOEGService,
+                "is_publish_allowed",
+                new=AsyncMock(return_value=True),
+            ),
         ):
             # Act / Assert: should not raise
             await ProjectAdminService.update_project(test_dto, 1, db=self.db)
@@ -533,6 +543,8 @@ class TestProjectAdminService:
         test_project, test_user, test_project_id = await create_canned_project(
             db=self.db
         )
+        # Publishing needs an OEG answer first
+        await create_canned_oeg_answer(self.db, test_project_id, test_user.id)
 
         test_dto = ProjectDTO(
             project_id=test_project_id,

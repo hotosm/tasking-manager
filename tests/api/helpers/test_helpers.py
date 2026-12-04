@@ -22,7 +22,9 @@ from backend.models.postgis.message import Message, MessageType
 from backend.models.postgis.notification import Notification
 from backend.models.postgis.organisation import Organisation
 from backend.models.postgis.project import Project
+from backend.models.postgis.project_oeg import ProjectOEG
 from backend.models.postgis.statuses import (
+    OEGDeclaration,
     OrganisationType,
     TaskStatus,
     TeamJoinMethod,
@@ -613,6 +615,23 @@ async def create_canned_campaign(db, test_campaign=None):
         },
     )
     return test_campaign
+
+
+async def create_canned_oeg_answer(
+    db, project_id: int, user_id: int, declaration=OEGDeclaration.NOT_APPLICABLE
+):
+    """Records an Organised Editing Guidelines answer, which a project needs
+    before it can be published"""
+    await ProjectOEG.upsert(
+        project_id,
+        wiki_url=None,
+        community_notice_url=None,
+        community_notified_on=None,
+        is_emergency=False,
+        declaration=declaration,
+        user_id=user_id,
+        db=db,
+    )
 
 
 async def create_canned_interest(db, interest_id=111, name="test_interest"):

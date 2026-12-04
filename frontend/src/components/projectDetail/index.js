@@ -20,6 +20,7 @@ import { PermissionBox } from './permissionBox';
 import { CustomButton } from '../button';
 import { ProjectInfoPanel } from './infoPanel';
 import { OSMChaButton } from './osmchaButton';
+import { OEGProjectSection } from '../oeg/projectDetailInfo';
 import { useSetProjectPageTitleTag } from '../../hooks/UseMetaTags';
 import { useProjectContributionsQuery, useProjectTimelineQuery } from '../../api/projects';
 import { Alert } from '../alert';
@@ -243,6 +244,7 @@ export const ProjectDetail = (props) => {
           </>
         )}
       </div>
+      <OEGProjectSection project={props.project} headingClassName={h2Classes} />
       <a href="#teams" style={{ visibility: 'hidden' }} name="teams">
         <FormattedMessage {...messages.teamsAndPermissions} />
       </a>

@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field, root_validator, field_validator
 
 from backend.models.dtos.campaign_dto import CampaignDTO
 from backend.models.dtos.interests_dto import InterestDTO
+from backend.models.dtos.project_oeg_dto import ProjectOEGDTO
 from backend.models.dtos.stats_dto import Pagination
 from backend.models.dtos.task_annotation_dto import TaskAnnotationDTO
 from backend.models.dtos.team_dto import ProjectTeamDTO
@@ -268,6 +269,9 @@ class ProjectDTO(BaseModel):
     validation_editors: List[str] = Field(alias="validationEditors")
     custom_editor: Optional[CustomEditorDTO] = Field(None, alias="customEditor")
     interests: Optional[List[InterestDTO]] = None
+    # Organised Editing Guidelines details; read-only here, saved via projects/{id}/oeg/
+    oeg: Optional[ProjectOEGDTO] = None
+    oeg_wiki_url: Optional[str] = Field(None, alias="oegWikiUrl")
 
     class Config:
         populate_by_name = True

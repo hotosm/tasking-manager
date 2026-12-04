@@ -53,6 +53,9 @@ contains members and teams, which are stored in other tables.
 * project_favorites - Utility table to store favorite projects for a user
 * project_info - Details on the project, like the description & instructions
 * project_interests - Utility table to relate projects to interest categories
+* project_oeg - Organised Editing Guidelines details for a project: its OSM
+  wiki page, community notice link and date, emergency flag, and the project
+  manager's answer to the publish check (who and when)
 * project_priority_areas - Utility table to relate priority areas to projects
 * project_teams - Utility table to relate team roles to projects
 * project_chat - Support commenting for a project

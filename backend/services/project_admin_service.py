@@ -22,6 +22,7 @@ from backend.services.grid.grid_service import GridService
 from backend.services.license_service import LicenseService
 from backend.services.messaging.message_service import MessageService
 from backend.services.organisation_service import OrganisationService
+from backend.services.project_oeg_service import ProjectOEGService
 from backend.services.team_service import TeamService
 from backend.services.users.user_service import UserService
 
@@ -149,6 +150,13 @@ class ProjectAdminService:
             authenticated_user_id, project_id, db
         ):
             project = await ProjectAdminService._get_project_by_id(project_id, db)
+            if not await ProjectOEGService.is_publish_allowed(
+                project, project_dto.project_status, db
+            ):
+                raise ProjectAdminServiceError(
+                    "OEGDeclarationRequired- Answer the Organised Editing Guidelines "
+                    "check before publishing this project"
+                )
             await Project.update(project, project_dto, db)
         else:
             raise ValueError(
