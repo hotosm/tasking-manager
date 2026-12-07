@@ -5,7 +5,7 @@ description = "The tool to team up for mapping in OpenStreetMap"
 authors = [{ name = "HOT Sysadmin", email = "sysadmin@hotosm.org" }]
 readme = "README.md"
 license = { text = "BSD-2-Clause" }
-requires-python = ">=3.10,<=3.11"
+requires-python = ">=3.10,<3.12"
 dependencies = [
     # Direct dependencies (at least one import requires it)
     "APScheduler==3.10.1",
