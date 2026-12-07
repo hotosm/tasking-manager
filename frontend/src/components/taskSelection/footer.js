@@ -32,7 +32,6 @@ const TaskSelectionFooter = ({
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const token = useSelector((state) => state.auth.token);
-  const locale = useSelector((state) => state.preferences.locale);
   const [editor, setEditor] = useState(project?.sandbox ? 'ID' : defaultUserEditor);
   const [editorOptions, setEditorOptions] = useState([]);
   const [isPending, setIsPending] = useState(false);
@@ -48,7 +47,6 @@ const TaskSelectionFooter = ({
       selectedTasks,
       [window.innerWidth, window.innerHeight],
       windowObjectReference,
-      locale,
     );
     updateReduxState(selectedTasks, project.projectId, status);
     setIsPending(false);
@@ -142,7 +140,6 @@ const TaskSelectionFooter = ({
         selectedTasks,
         [window.innerWidth, window.innerHeight],
         windowObjectReference,
-        locale,
       );
       const endpoint = taskAction === 'resumeMapping' ? 'map' : 'validate';
       navigate(`/projects/${project.projectId}/${endpoint}/${urlParams}`);
