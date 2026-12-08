@@ -208,44 +208,43 @@ export function TaskMapAction({ project, tasks, activeTasks, getTasks, action, e
 
   const callEditor = async (arr) => {
     setIsJosmError(false);
-    if (!disabled) {
-      setActiveEditor(arr[0].value);
-      let windowObjectReference = null;
-      if (arr[0].value === 'JOSM') {
-        try {
-          windowObjectReference = prepareJosmWindow();
-        } catch (error) {
-          setIsJosmError(true);
-          return;
-        }
-      }
-      const url = openEditor(
-        arr[0].value,
-        project,
-        tasks,
-        tasksIds,
-        [window.innerWidth, window.innerHeight],
-        windowObjectReference,
-      );
-      if (url) {
-        navigate(`./${url}`);
-        if (arr[0].value === 'JOSM' && !requiresJosmPopup()) {
-          try {
-            await fetch(formatJosmUrl('version', { jsonp: 'checkJOSM' }));
-          } catch (e) {
-            setIsJosmError(true);
-            return;
-          }
-        }
-      } else {
-        navigate(`./?editor=${arr[0].value}`);
-      }
-    } else {
+    if (disabled) {
       // we need to return a promise in order to be called by useAsync
-      return new Promise((resolve, reject) => {
+      return new Promise((resolve) => {
         setShowMapChangesModal('reload editor');
         resolve();
       });
+    }
+    setActiveEditor(arr[0].value);
+    let windowObjectReference = null;
+    if (arr[0].value === 'JOSM') {
+      try {
+        windowObjectReference = prepareJosmWindow();
+      } catch (error) {
+        setIsJosmError(true);
+        return;
+      }
+    }
+    const url = openEditor(
+      arr[0].value,
+      project,
+      tasks,
+      tasksIds,
+      [window.innerWidth, window.innerHeight],
+      windowObjectReference,
+    );
+    if (!url) {
+      navigate(`./?editor=${arr[0].value}`);
+      return;
+    }
+    navigate(`./${url}`);
+    if (arr[0].value === 'JOSM' && !requiresJosmPopup()) {
+      try {
+        await fetch(formatJosmUrl('version', { jsonp: 'checkJOSM' }));
+      } catch (e) {
+        setIsJosmError(true);
+        return;
+      }
     }
   };
 

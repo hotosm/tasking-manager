@@ -97,6 +97,26 @@ describe('sendJosmCommands popup handling', () => {
     expect(open).not.toHaveBeenCalled();
   });
 
+  it('resolves false when Safari blocks the popup', async () => {
+    open.mockReturnValue(null);
+
+    await expect(sendJosmCommands(project, {}, [1], [], bbox)).resolves.toBe(false);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it('rejects unexpected command errors and closes the popup', async () => {
+    const popup = makePopup();
+    const error = new Error('Popup navigation failed');
+    Object.defineProperty(popup, 'location', {
+      set() {
+        throw error;
+      },
+    });
+
+    await expect(sendJosmCommands(project, {}, [1], [], bbox, popup)).rejects.toBe(error);
+    expect(popup.close).toHaveBeenCalledTimes(1);
+  });
+
   it('uses one popup for all commands and closes it after the final command', async () => {
     const popup = makePopup();
     open.mockImplementation((url) => {

@@ -1,6 +1,8 @@
 import { API_URL, ID_EDITOR_URL, POTLATCH2_EDITOR_URL } from '../config';
 import { getCentroidAndZoomFromSelectedTasks, getSelectedTasksBBox } from './tasksGeometry';
 
+class JosmPopupUnavailableError extends Error {}
+
 export function openEditor(
   editor,
   project,
@@ -10,7 +12,14 @@ export function openEditor(
   windowObjectReference,
 ) {
   if (editor === 'JOSM') {
-    sendJosmCommands(project, tasks, selectedTasks, windowSize, undefined, windowObjectReference);
+    sendJosmCommands(
+      project,
+      tasks,
+      selectedTasks,
+      windowSize,
+      undefined,
+      windowObjectReference,
+    ).catch((error) => console.error('Could not send JOSM commands', error));
     return '?editor=JOSM';
   }
   const { center, zoom } = getCentroidAndZoomFromSelectedTasks(tasks, selectedTasks, windowSize);
@@ -142,7 +151,10 @@ export const sendJosmCommands = async (
     }
     return true;
   } catch (error) {
-    return false;
+    // The Safari batch needs the original popup. A replacement opened after
+    // the click handler has finished may be blocked.
+    if (error instanceof JosmPopupUnavailableError) return false;
+    throw error;
   } finally {
     if (popup && !popup.closed) popup.close();
   }
@@ -247,7 +259,7 @@ const callJosmRemoteControl = function (uri, popup) {
   if (requiresJosmPopup()) {
     return new Promise((resolve, reject) => {
       if (!popup || popup.closed) {
-        reject(new Error('JOSM_POPUP_BLOCKED'));
+        reject(new JosmPopupUnavailableError('JOSM_POPUP_BLOCKED'));
         return;
       }
 
@@ -274,6 +286,6 @@ export function prepareJosmWindow() {
   // to a blank popup, so we load the version endpoint
   // even though we cannot read the response
   const popup = window.open(formatJosmUrl('version', {}).href, '_blank');
-  if (!popup) throw new Error('JOSM_POPUP_BLOCKED');
+  if (!popup) throw new JosmPopupUnavailableError('JOSM_POPUP_BLOCKED');
   return popup;
 }

@@ -68,6 +68,30 @@ const TaskSelectionFooter = ({
     dispatch({ type: 'SET_TASKS_STATUS', status: status });
   };
 
+  const lockForValidation = (windowObjectReference) => {
+    const mappedTasks = selectedTasks.filter((id) =>
+      tasks.features.some(
+        (task) => task.properties.taskId === id && task.properties.taskStatus === 'MAPPED',
+      ),
+    );
+    if (!mappedTasks.length) {
+      if (windowObjectReference && !windowObjectReference.closed) windowObjectReference.close();
+      setLockError('noMappedTasksSelected');
+      return;
+    }
+
+    setIsPending(true);
+    pushToLocalJSONAPI(
+      `projects/${project.projectId}/tasks/actions/lock-for-validation/`,
+      JSON.stringify({ taskIds: mappedTasks }),
+      token,
+    )
+      .then(() => {
+        lockSuccess('LOCKED_FOR_VALIDATION', 'validate', windowObjectReference);
+      })
+      .catch((e) => lockFailed(windowObjectReference, e.message));
+  };
+
   const lockTasks = async () => {
     // if user can not map or validate the project, lead him to the explore projects page
     if (
@@ -98,27 +122,7 @@ const TaskSelectionFooter = ({
       windowObjectReference = window.open('', `TM-${project.projectId}-${selectedTasks}`);
     }
     if (['validateSelectedTask', 'validateAnotherTask', 'validateATask'].includes(taskAction)) {
-      const mappedTasks = selectedTasks.filter(
-        (id) =>
-          tasks.features.filter(
-            (task) => task.properties.taskId === id && task.properties.taskStatus === 'MAPPED',
-          ).length,
-      );
-      if (!mappedTasks.length) {
-        if (windowObjectReference && !windowObjectReference.closed) windowObjectReference.close();
-        setLockError('noMappedTasksSelected');
-      } else {
-        setIsPending(true);
-        pushToLocalJSONAPI(
-          `projects/${project.projectId}/tasks/actions/lock-for-validation/`,
-          JSON.stringify({ taskIds: mappedTasks }),
-          token,
-        )
-          .then((res) => {
-            lockSuccess('LOCKED_FOR_VALIDATION', 'validate', windowObjectReference);
-          })
-          .catch((e) => lockFailed(windowObjectReference, e.message));
-      }
+      lockForValidation(windowObjectReference);
     }
     if (['mapSelectedTask', 'mapAnotherTask', 'mapATask'].includes(taskAction)) {
       setIsPending(true);
