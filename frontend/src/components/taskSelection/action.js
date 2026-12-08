@@ -209,11 +209,8 @@ export function TaskMapAction({ project, tasks, activeTasks, getTasks, action, e
   const callEditor = async (arr) => {
     setIsJosmError(false);
     if (disabled) {
-      // we need to return a promise in order to be called by useAsync
-      return new Promise((resolve) => {
-        setShowMapChangesModal('reload editor');
-        resolve();
-      });
+      setShowMapChangesModal('reload editor');
+      return;
     }
     setActiveEditor(arr[0].value);
     let windowObjectReference = null;
