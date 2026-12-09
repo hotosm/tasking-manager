@@ -1,11 +1,12 @@
 import '@testing-library/jest-dom';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { ReduxIntlProviders } from '../../../utils/testWithIntl';
 import messages from '../messages';
 import { UpdateEmail } from '../updateEmail';
 import { ORG_PRIVACY_POLICY_URL } from '../../../config';
+import { store } from '../../../store';
 
 describe('Update Email Dialog', () => {
   const closeModalMock = jest.fn();
@@ -62,6 +63,20 @@ describe('Update Email Dialog', () => {
     await waitFor(() => {
       expect(closeModalMock).toHaveBeenCalled();
     });
+  });
+
+  it('should not change the user details in the store before saving', async () => {
+    const userDetails = { id: 1, username: 'mapper' };
+    act(() => {
+      store.dispatch({ type: 'SET_USER_DETAILS', userDetails });
+    });
+    const { user } = setup();
+    await user.type(
+      screen.getByPlaceholderText(messages.emailPlaceholder.defaultMessage),
+      'mapper@example.org',
+    );
+    await user.click(screen.getByRole('button', { name: /update/i }));
+    expect(userDetails.emailAddress).toBeUndefined();
   });
 
   it('should update email text', async () => {

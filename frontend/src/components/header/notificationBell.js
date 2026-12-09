@@ -30,9 +30,9 @@ export const NotificationBell = () => {
   const liveUnreadCount = unreadNotification?.unread;
 
   useEffect(() => {
-    dispatch({ type: 'SET_UNREAD_COUNT', payload: notifications.pagination?.total });
+    dispatch({ type: 'SET_UNREAD_COUNT', payload: notifications?.pagination?.total });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [notifications.pagination?.total]);
+  }, [notifications?.pagination?.total]);
 
   useEffect(() => {
     if (unreadNotification?.newMessages) {
@@ -89,7 +89,7 @@ export const NotificationBell = () => {
         position={bellPosition}
         isError={isError}
         isLoading={isLoading}
-        notifications={notifications}
+        notifications={notifications || {}}
         retryFn={refetch}
       />
     </span>

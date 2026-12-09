@@ -4,6 +4,8 @@ import { FormattedMessage, FormattedNumber, FormattedRelativeTime } from 'react-
 import { selectUnit } from '../../utils/selectUnit';
 import ReactPlaceholder from 'react-placeholder';
 import { OSM_SERVER_URL } from '../../config';
+import { isHankoSession } from '../../utils/login';
+import { HotAccountLink, OsmUnlink } from '../hotAccount';
 
 import messages from './messages';
 import { MappingIcon, ClipboardIcon } from '../svgIcons';
@@ -23,15 +25,34 @@ export function APIKeyCard({ token }) {
       <h3 className="f3 blue-dark mt0 fw7">
         <FormattedMessage {...messages.apiKey} />
       </h3>
-      <div className="flex items-center">
-        <p className="f5 di bg-tan blue-grey pa2 break-all-word ma0">Token {token}</p>
-        <span className="pointer pl2 blue-light hover-blue-dark di" title="Copy Token">
-          <ClipboardIcon width="18px" height="18px" onClick={handleClick} />
-        </span>
-      </div>
-      <p className="f5 blue-grey pt2 lh-base mt2">
-        <FormattedMessage {...messages.apiKeyDescription} values={{ link: link }} />
-      </p>
+      {isHankoSession(token) ? (
+        <p className="f5 blue-grey lh-base mt2">
+          <FormattedMessage
+            {...messages.apiKeyHanko}
+            values={{
+              link: (
+                <HotAccountLink className="link red underline-hover">
+                  <FormattedMessage {...messages.apiKeyHankoLink} />
+                </HotAccountLink>
+              ),
+              header: <code>Authorization: Bearer &lt;token&gt;</code>,
+              docs: link,
+            }}
+          />
+        </p>
+      ) : (
+        <>
+          <div className="flex items-center">
+            <p className="f5 di bg-tan blue-grey pa2 break-all-word ma0">Token {token}</p>
+            <span className="pointer pl2 blue-light hover-blue-dark di" title="Copy Token">
+              <ClipboardIcon width="18px" height="18px" onClick={handleClick} />
+            </span>
+          </div>
+          <p className="f5 blue-grey pt2 lh-base mt2">
+            <FormattedMessage {...messages.apiKeyDescription} values={{ link: link }} />
+          </p>
+        </>
+      )}
     </div>
   );
 }
@@ -100,6 +121,7 @@ export function OSMCard({ username }: Object) {
           </a>
         </div>
       </div>
+      <OsmUnlink />
     </div>
   );
 }

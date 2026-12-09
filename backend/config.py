@@ -241,6 +241,25 @@ class Settings(BaseSettings):
         OAUTH_REDIRECT_URI: str = _params.get("REDIRECT_URI", None)
         OAUTH_SCOPE: str = _params.get("ACCESS_SCOPE", "read_prefs write_api")
 
+    # "legacy" (OSM login) or "hanko" (OSM login plus HOT account from login.hotosm.org)
+    # For hanko, hotosm-auth reads HANKO_API_URL, COOKIE_SECRET and JWT_ISSUER from env
+    AUTH_PROVIDER: str = os.getenv("TM_AUTH_PROVIDER", "legacy")
+    # Origins allowed to use the `hanko` cookie (CSRF check), comma separated
+    AUTH_COOKIE_ORIGINS: list = [
+        origin.strip().rstrip("/")
+        for origin in os.getenv("TM_AUTH_COOKIE_ORIGINS", APP_BASE_URL).split(",")
+        if origin.strip()
+    ]
+    LOGIN_URL: Optional[str] = os.getenv("LOGIN_URL", None)
+    # To resolve API tokens generated in login
+    LOGIN_BACKEND_URL: Optional[str] = os.getenv("LOGIN_BACKEND_URL", None)
+    LOGIN_INTERNAL_API_KEY: Optional[str] = os.getenv("LOGIN_INTERNAL_API_KEY", None)
+    # Must be registered in TM's OSM OAuth app
+    OSM_CONNECT_REDIRECT_URI: str = os.getenv(
+        "TM_OSM_CONNECT_REDIRECT_URI",
+        f"{TM_APP_API_URL}/{API_VERSION}/system/authentication/osm/callback/",
+    )
+
     # Some more definitions (not overridable)
     SQLALCHEMY_ENGINE_OPTIONS: dict = {
         "pool_size": 10,

@@ -8,6 +8,7 @@ import { UserTopBar } from '../components/user/topBar';
 import { HelpCard, FirstProjectBanner, WelcomeCard } from '../components/user/content';
 import { calculateCompleteness } from '../components/user/completeness';
 import { PersonalInformationForm } from '../components/user/forms/personalInformation';
+import { HotAccountBar } from '../components/hotAccount';
 import { ProjectCard } from '../components/projectCard/projectCard';
 import { nCardPlaceholders } from '../components/projectCard/nCardPlaceholder';
 import { useFetch } from '../hooks/UseFetch';
@@ -18,6 +19,7 @@ function IncompleteProfile() {
     <>
       <UserTopBar />
       <div className="cf pa4 bg-tan">
+        <HotAccountBar />
         <div className="fl w-100 w-60-l pb3 pr3-l">
           <WelcomeCard />
           <HelpCard />

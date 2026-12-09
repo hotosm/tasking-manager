@@ -31,6 +31,20 @@ SYNCPG_DB_URL = str(settings.SQLALCHEMY_DATABASE_URI).replace(
 )
 TEST_DB_NAME = f"{db_name}_test"  # Use the same name consistently
 
+# Table of the Hanko login, created by a migration and not by the models
+HANKO_TABLES = [
+    """
+    CREATE TABLE hanko_user_mappings (
+        hanko_user_id VARCHAR PRIMARY KEY,
+        app_user_id VARCHAR NOT NULL,
+        app_name VARCHAR NOT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT now(),
+        updated_at TIMESTAMP
+    )
+    """,
+    "CREATE UNIQUE INDEX idx_app_user_id ON hanko_user_mappings (app_user_id, app_name)",
+]
+
 
 @pytest.fixture(scope="session")
 def anyio_backend():
@@ -53,6 +67,8 @@ async def test_database():
     async with engine.begin() as conn:
         await conn.execute(text("CREATE EXTENSION IF NOT EXISTS postgis;"))
         await conn.run_sync(Base.metadata.create_all)
+        for statement in HANKO_TABLES:
+            await conn.execute(text(statement))
     await engine.dispose()
 
     yield  # Test run happens here

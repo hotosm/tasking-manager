@@ -72,6 +72,11 @@ export default defineMessages({
     id: 'loginPage.text.create_account',
     defaultMessage: 'Or create a new one to start mapping.',
   },
+  loginWithHotOrOSM: {
+    id: 'loginPage.text.loginHotOrOSM',
+    defaultMessage:
+      'Log in with your HOT account or your OpenStreetMap account. If you are new, you can create a HOT account when you log in.',
+  },
   managers: {
     id: 'management.managers',
     defaultMessage: 'Managers',

@@ -5,7 +5,7 @@ from random import SystemRandom
 from typing import Optional
 
 from databases import Database
-from fastapi import Depends, HTTPException, Security, status
+from fastapi import Depends, HTTPException, Request, Security, status
 from fastapi.responses import JSONResponse
 from fastapi.security.api_key import APIKeyHeader
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
@@ -16,14 +16,18 @@ from starlette.authentication import (
     AuthenticationError,
     SimpleUser,
 )
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from backend.api.utils import TMAPIDecorators
 from backend.config import settings
 from backend.db import get_db
+from backend.exceptions import Forbidden
 from backend.models.dtos.user_dto import AuthUserDTO
 from backend.models.postgis.statuses import UserRole
 from backend.models.postgis.user import User
 from backend.services.messaging.message_service import MessageService
+from backend.services.users import hanko_service
+from backend.services.users.hanko_service import HankoTokenInvalid, OnboardingRequired
 from backend.services.users.user_service import NotFound, UserService
 
 # token_auth = HTTPTokenAuth(scheme="Token")
@@ -69,6 +73,13 @@ def verify_token(token):
 
 class TokenAuthBackend(AuthenticationBackend):
     async def authenticate(self, conn):
+        if hanko_service.is_hanko_request(conn):
+            user_id = await authenticate_hanko(conn, optional=True)
+            if user_id is None:
+                return None
+            tm.authenticated_user_id = user_id
+            return AuthCredentials(["authenticated"]), SimpleUser(user_id)
+
         if "authorization" not in conn.headers:
             return None
 
@@ -233,9 +244,49 @@ class AuthenticationService:
         return True, tokenised_user_id
 
 
+# Hanko login (TM_AUTH_PROVIDER=hanko) also accepts the `hanko` cookie or an
+# `Authorization: Bearer` token. Legacy `Token` sessions keep working until legacy
+# login is switched off.
+async def authenticate_hanko(conn, optional: bool = False) -> Optional[int]:
+    """TM user id from Hanko credentials, None if optional and there are none."""
+    user = conn.scope.get("user")
+    if user is not None and user.is_authenticated:
+        # Already done by TokenAuthBackend
+        return user.username
+    try:
+        user_id = await hanko_service.resolve_user_id(conn)
+    except HankoTokenInvalid:
+        if optional:
+            return None
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"Error": "Token is expired or invalid", "SubCode": "InvalidToken"},
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    except OnboardingRequired:
+        if optional:
+            return None
+        raise Forbidden(sub_code="ONBOARDING_REQUIRED")
+    if user_id is None and not optional:
+        if hanko_service.get_authorization(conn):
+            raise HTTPException(status_code=401, detail="Invalid authentication scheme")
+        # Same response APIKeyHeader gives when the header is missing
+        raise StarletteHTTPException(status_code=403, detail="Not authenticated")
+    return user_id
+
+
+# With Hanko the header is optional, the `hanko` cookie is enough
+authorization_header = APIKeyHeader(
+    name="Authorization", auto_error=settings.AUTH_PROVIDER != "hanko"
+)
+
+
 async def login_required(
-    Authorization: str = Security(APIKeyHeader(name="Authorization")),
+    request: Request,
+    Authorization: str = Security(authorization_header),
 ):
+    if hanko_service.is_hanko_request(request):
+        return AuthUserDTO(id=await authenticate_hanko(request))
     if not Authorization:
         raise HTTPException(status_code=401, detail="Authorization header missing")
     try:
@@ -260,10 +311,19 @@ async def login_required(
 
 
 async def login_required_optional(
+    request: Request,
     Authorization: Optional[str] = Security(
         APIKeyHeader(name="Authorization", auto_error=False)
     ),
 ):
+    if hanko_service.is_hanko_request(request):
+        user_id = await authenticate_hanko(request, optional=True)
+        if user_id is not None:
+            return AuthUserDTO(id=user_id)
+        authorization = hanko_service.get_authorization(request)
+        if authorization and authorization.split(" ")[0].lower() != "bearer":
+            raise HTTPException(status_code=401, detail="Invalid authentication scheme")
+        return None
     if not Authorization:
         return None
     try:
@@ -291,9 +351,13 @@ async def login_required_optional(
 
 
 async def admin_only(
-    Authorization: str = Security(APIKeyHeader(name="Authorization")),
+    request: Request,
+    Authorization: str = Security(authorization_header),
     db: Database = Depends(get_db),
 ):
+    if hanko_service.is_hanko_request(request):
+        user_id = await authenticate_hanko(request)
+        return await get_admin_user(user_id, db)
     if not Authorization:
         raise HTTPException(status_code=401, detail="Authorization header missing")
     try:
@@ -314,7 +378,10 @@ async def admin_only(
             detail={"Error": "Token is expired or invalid", "SubCode": "InvalidToken"},
             headers={"WWW-Authenticate": "Bearer"},
         )
+    return await get_admin_user(user_id, db)
 
+
+async def get_admin_user(user_id: int, db: Database) -> AuthUserDTO:
     query = "SELECT id, username, role FROM users WHERE id = :user_id"
     user = await db.fetch_one(query=query, values={"user_id": user_id})
     if not user:

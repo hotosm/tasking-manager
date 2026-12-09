@@ -293,6 +293,15 @@ export default defineMessages({
     id: 'user.settings.apiDocs',
     defaultMessage: 'API Documentation',
   },
+  apiKeyHanko: {
+    id: 'user.settings.apiKey.hanko.description',
+    defaultMessage:
+      'Generate an API token for Tasking Manager in {link}. It is shown only once and works until you revoke it there; generating a new one revokes the previous one. Send it as {header}. For more details, check out the {docs}.',
+  },
+  apiKeyHankoLink: {
+    id: 'user.settings.apiKey.hanko.link',
+    defaultMessage: 'your HOT account',
+  },
   apiKeyDescription: {
     id: 'user.settings.apiKey.description',
     defaultMessage:

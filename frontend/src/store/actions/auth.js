@@ -1,5 +1,6 @@
 import { setItem, removeItem, getItem } from '../../utils/safe_storage';
 import { pushToLocalJSONAPI, fetchLocalJSONAPI } from '../../network/genericJSONRequest';
+import { HANKO_SESSION_TOKEN, isHankoSession } from '../../utils/login';
 import { setLoader } from './loader';
 import {
   createSandboxSession,
@@ -52,6 +53,13 @@ export const updateUserEmail = (userDetails, token, relevant_fields) => (dispatc
 };
 
 export const logout = () => (dispatch) => {
+  if (isHankoSession(getItem('token'))) {
+    removeEditorTokens();
+    // Deletes TM's cookie with the OSM token
+    pushToLocalJSONAPI('system/authentication/osm/disconnect', null, HANKO_SESSION_TOKEN).catch(
+      () => {},
+    );
+  }
   removeItem('username');
   removeItem('token');
   removeItem('action');
@@ -59,6 +67,19 @@ export const logout = () => (dispatch) => {
   removeItem('tasksSortOrder');
   dispatch(clearUserDetails());
 };
+
+// OSM tokens kept by the editors: osm-auth (iD, Rapid) stores TM's one as
+// `<OSM url>oauth2_access_token`, and the sandbox keeps `sandbox_token_<box>`. Left behind,
+// the next person on this browser would edit OSM as this user.
+export function removeEditorTokens() {
+  try {
+    Object.keys(localStorage)
+      .filter((key) => key.startsWith('sandbox_token_') || key.endsWith('oauth2_access_token'))
+      .forEach((key) => removeItem(key));
+  } catch (e) {
+    // localStorage not available
+  }
+}
 
 export function updateUserDetails(userDetails) {
   return {

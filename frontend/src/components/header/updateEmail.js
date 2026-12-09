@@ -22,8 +22,7 @@ export const UpdateEmail = ({ closeModal }) => {
 
   const onSubmit = (e) => {
     e.preventDefault();
-    let userData = userDetails;
-    userData.emailAddress = userState.email;
+    const userData = { ...userDetails, emailAddress: userState.email };
     dispatch(updateUserEmail(userData, token, PROFILE_RELEVANT_FIELDS.concat(['id'])));
     setUserState({
       ...userState,

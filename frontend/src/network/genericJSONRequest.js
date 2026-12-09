@@ -1,5 +1,8 @@
 import { handleErrors } from '../utils/promise';
-import { API_URL } from '../config';
+import { API_URL, IS_HANKO_AUTH } from '../config';
+
+// With Hanko the API may be on another origin, and the `hanko` cookie is only sent with 'include'
+export const fetchCredentials = IS_HANKO_AUTH ? { credentials: 'include' } : {};
 
 /**
  * Fetch data from an external JSON API
@@ -36,6 +39,7 @@ export function fetchLocalJSONAPI(endpoint, token, method = 'GET', language = 'e
   return fetch(url, {
     method: method,
     headers: headers,
+    ...fetchCredentials,
   })
     .then(handleErrors)
     .then((res) => {
@@ -62,6 +66,7 @@ export function fetchLocalJSONAPIWithAbort(
     method: method,
     headers: headers,
     signal: signal,
+    ...fetchCredentials,
   })
     .then(handleErrors)
     .then((res) => {
@@ -79,6 +84,7 @@ export function pushToLocalJSONAPI(endpoint, payload, token, method = 'POST', la
       Authorization: `Token ${token}`,
     },
     body: payload,
+    ...fetchCredentials,
   })
     .then(handleErrors)
     .then((res) => {

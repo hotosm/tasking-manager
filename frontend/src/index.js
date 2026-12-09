@@ -9,7 +9,15 @@ import App from './App';
 import { store, persistor } from './store';
 import { ConnectedIntl } from './utils/internationalization';
 import { register, unregister, onServiceWorkerUpdate } from './serviceWorkerRegistration';
-import { ENABLE_SERVICEWORKER, SENTRY_FRONTEND_DSN, ENVIRONMENT } from './config';
+import axios from 'axios';
+import { ENABLE_SERVICEWORKER, SENTRY_FRONTEND_DSN, ENVIRONMENT, IS_HANKO_AUTH } from './config';
+
+if (IS_HANKO_AUTH) {
+  // The API authenticates with the `hanko` cookie, which axios only sends when asked to
+  axios.defaults.withCredentials = true;
+  // <hotosm-auth> web component: login button, user menu and shared logout across HOT apps
+  import('@hotosm/hanko-auth').catch((e) => console.error('Failed to load hanko-auth', e));
+}
 
 if (SENTRY_FRONTEND_DSN) {
   init({

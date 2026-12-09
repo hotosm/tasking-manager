@@ -4,7 +4,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import Popup from 'reactjs-popup';
 import { FormattedMessage } from 'react-intl';
 import messages from './messages';
-import { ORG_URL, ORG_NAME, ORG_LOGO, SERVICE_DESK } from '../../config';
+import { ORG_URL, ORG_NAME, ORG_LOGO, SERVICE_DESK, IS_HANKO_AUTH } from '../../config';
 import logo from '../../assets/img/main-logo.svg';
 import { ExternalLinkIcon } from '../svgIcons';
 import { Dropdown } from '../dropdown';
@@ -17,6 +17,7 @@ import { SignUp } from './signUp';
 import { UpdateEmail } from './updateEmail';
 import { CurrentUserAvatar } from '../user/avatar';
 import { logout } from '../../store/actions/auth';
+import { HotUserMenu, LoginChoice, useHotUserMenu } from '../hotAccount';
 import { osmLoginRedirect } from '../../utils/login';
 import { NotificationBell } from './notificationBell';
 import { useDebouncedCallback } from '../../hooks/UseThrottle';
@@ -234,24 +235,45 @@ export const AuthButtons = ({
 
   return (
     <>
-      <Button onClick={() => debouncedOsmLoginRedirect(redirectTo)} className={`${logInStyle}`}>
-        <FormattedMessage {...messages.logIn} />
-      </Button>
-      <Popup
-        trigger={
-          <SignupTrigger signUpStyle={signUpStyle} alternativeSignUpText={alternativeSignUpText} />
-        }
-        modal
-        closeOnDocumentClick
-      >
-        {(close) => <SignUp closeModal={close} />}
-      </Popup>
+      {IS_HANKO_AUTH ? (
+        <LoginChoice
+          className={logInStyle}
+          redirectTo={redirectTo}
+          osmLogin={debouncedOsmLoginRedirect}
+        />
+      ) : (
+        <Button onClick={() => debouncedOsmLoginRedirect(redirectTo)} className={`${logInStyle}`}>
+          <FormattedMessage {...messages.logIn} />
+        </Button>
+      )}
+      {!IS_HANKO_AUTH && (
+        <Popup
+          trigger={
+            <SignupTrigger
+              signUpStyle={signUpStyle}
+              alternativeSignUpText={alternativeSignUpText}
+            />
+          }
+          modal
+          closeOnDocumentClick
+        >
+          {(close) => <SignUp closeModal={close} />}
+        </Popup>
+      )}
     </>
   );
 };
 
-export const ActionItems = ({ userDetails, onUserMenuSelect, location, getUserLinks }) =>
-  userDetails.username ? (
+export const ActionItems = ({ userDetails, onUserMenuSelect, location, getUserLinks }) => {
+  const hotUserMenu = useHotUserMenu();
+  return hotUserMenu ? (
+    <>
+      {userDetails.username ? <NotificationBell /> : <LocaleSelector className="bn dn-sm" />}
+      <span className="dn-sm">
+        <HotUserMenu />
+      </span>
+    </>
+  ) : userDetails.username ? (
     <>
       <NotificationBell />
       <Dropdown
@@ -272,9 +294,11 @@ export const ActionItems = ({ userDetails, onUserMenuSelect, location, getUserLi
       />
     </>
   );
+};
 
 export const PopupItems = (props) => {
   const dispatch = useDispatch();
+  const hotUserMenu = useHotUserMenu();
 
   return (
     <div className="v-mid tc">
@@ -319,10 +343,16 @@ export const PopupItems = (props) => {
               <FormattedMessage {...messages.settings} />
             </Link>
           </p>
-          <Button className="bg-blue-dark white" onClick={() => dispatch(logout())}>
-            <FormattedMessage {...messages.logout} />
-          </Button>
+          {hotUserMenu ? (
+            <HotUserMenu display="bar" />
+          ) : (
+            <Button className="bg-blue-dark white" onClick={() => dispatch(logout())}>
+              <FormattedMessage {...messages.logout} />
+            </Button>
+          )}
         </>
+      ) : hotUserMenu ? (
+        <HotUserMenu display="bar" />
       ) : (
         <AuthButtons
           logInStyle="bg-red white"
