@@ -234,6 +234,29 @@ class TestCreatePartnershipAPI(PartnershipTestBase):
         assert resp.json()["error"]["sub_code"] == "PARTNER_NOT_FOUND"
         assert await get_project_partnerships(self.db, self.project_id) == []
 
+    async def test_returns_400_if_started_on_is_missing(self, client: AsyncClient):
+        payload = self.payload()
+        del payload["startedOn"]
+
+        resp = await client.post(
+            PARTNERSHIPS_URL, json=payload, headers={"Authorization": self.admin_token}
+        )
+
+        assert resp.status_code == 400
+        assert resp.json()["SubCode"] == "InvalidData"
+        assert await get_project_partnerships(self.db, self.project_id) == []
+
+    async def test_returns_400_if_a_date_cannot_be_parsed(self, client: AsyncClient):
+        resp = await client.post(
+            PARTNERSHIPS_URL,
+            json=self.payload(endedOn="30/06/2024"),
+            headers={"Authorization": self.admin_token},
+        )
+
+        assert resp.status_code == 400
+        assert resp.json()["SubCode"] == "InvalidData"
+        assert await get_project_partnerships(self.db, self.project_id) == []
+
     async def test_returns_400_if_partnership_ends_before_it_starts(
         self, client: AsyncClient
     ):
@@ -413,6 +436,28 @@ class TestPatchPartnershipAPI(PartnershipTestBase):
             "started_on": "2024-07-01T00:00:00",
             "ended_on": "2024-06-30T00:00:00",
         }
+        await self.assert_partnership_unchanged()
+
+    async def test_returns_400_if_a_date_cannot_be_parsed(self, client: AsyncClient):
+        resp = await client.patch(
+            self.url,
+            json={"endedOn": "30/09/2024"},
+            headers={"Authorization": self.admin_token},
+        )
+
+        assert resp.status_code == 400
+        assert resp.json()["SubCode"] == "InvalidData"
+        await self.assert_partnership_unchanged()
+
+    async def test_returns_400_if_body_is_not_json(self, client: AsyncClient):
+        resp = await client.patch(
+            self.url,
+            content="endedOn=2024-09-30",
+            headers={"Authorization": self.admin_token},
+        )
+
+        assert resp.status_code == 400
+        assert resp.json()["SubCode"] == "InvalidData"
         await self.assert_partnership_unchanged()
 
     async def test_updates_time_range_and_records_history(self, client: AsyncClient):
