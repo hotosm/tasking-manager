@@ -84,8 +84,8 @@ class ProjectPartnershipService:
             raise BadRequest(
                 sub_code="INVALID_TIME_RANGE",
                 message="Partnership cannot end before it started.",
-                started_on=partnership.started_on,
-                ended_on=partnership.ended_on,
+                started_on=partnership.started_on.isoformat(),
+                ended_on=partnership.ended_on.isoformat(),
             )
 
         partnership_id = await partnership.create(db)
@@ -149,8 +149,8 @@ class ProjectPartnershipService:
                 raise BadRequest(
                     sub_code="INVALID_TIME_RANGE",
                     message="Partnership cannot end before it started.",
-                    started_on=partnership.started_on,
-                    ended_on=partnership.ended_on,
+                    started_on=partnership.started_on.isoformat(),
+                    ended_on=partnership.ended_on.isoformat(),
                 )
 
             await partnership.save(db)

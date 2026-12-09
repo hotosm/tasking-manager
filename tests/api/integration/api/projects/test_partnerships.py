@@ -234,6 +234,30 @@ class TestCreatePartnershipAPI(PartnershipTestBase):
         assert resp.json()["error"]["sub_code"] == "PARTNER_NOT_FOUND"
         assert await get_project_partnerships(self.db, self.project_id) == []
 
+    async def test_returns_400_if_partnership_ends_before_it_starts(
+        self, client: AsyncClient
+    ):
+        resp = await client.post(
+            PARTNERSHIPS_URL,
+            json=self.payload(endedOn="2023-12-31T00:00:00.000Z"),
+            headers={"Authorization": self.admin_token},
+        )
+
+        assert resp.status_code == 400
+        assert resp.json() == {
+            "error": {
+                "code": 400,
+                "sub_code": "INVALID_TIME_RANGE",
+                "message": "Partnership cannot end before it started.",
+                "details": {
+                    "started_on": "2024-01-01T00:00:00",
+                    "ended_on": "2023-12-31T00:00:00",
+                },
+            }
+        }
+        assert await get_project_partnerships(self.db, self.project_id) == []
+        assert await get_project_history(self.db, self.project_id) == []
+
     async def test_creates_partnership_and_history_record(self, client: AsyncClient):
         resp = await client.post(
             PARTNERSHIPS_URL,
@@ -373,6 +397,23 @@ class TestPatchPartnershipAPI(PartnershipTestBase):
 
         assert resp.status_code == 404
         assert resp.json()["error"]["sub_code"] == "PARTNERSHIP_NOT_FOUND"
+
+    async def test_returns_400_if_partnership_would_end_before_it_starts(
+        self, client: AsyncClient
+    ):
+        resp = await client.patch(
+            self.url,
+            json={"startedOn": "2024-07-01T00:00:00.000Z"},
+            headers={"Authorization": self.admin_token},
+        )
+
+        assert resp.status_code == 400
+        assert resp.json()["error"]["sub_code"] == "INVALID_TIME_RANGE"
+        assert resp.json()["error"]["details"] == {
+            "started_on": "2024-07-01T00:00:00",
+            "ended_on": "2024-06-30T00:00:00",
+        }
+        await self.assert_partnership_unchanged()
 
     async def test_updates_time_range_and_records_history(self, client: AsyncClient):
         # Same shape and date format as the project edit form sends
