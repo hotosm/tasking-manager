@@ -1,4 +1,7 @@
+import asyncio
 import json
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -11,9 +14,12 @@ from tests.api.helpers.test_helpers import (
     return_canned_user,
 )
 
-# The upload service is mocked in every test; ".invalid" can never resolve.
+# Only used where the HTTP client is mocked; ".invalid" can never resolve.
 IMAGE_UPLOAD_API_URL = "https://image-upload.invalid/upload"
 IMAGE_UPLOAD_API_KEY = "test"
+# Upper bound for each wait in the event loop test. Only a failing run (an
+# upload that blocks the loop) gets near it.
+UPLOAD_SERVICE_HOLD_SECONDS = 30
 
 
 @pytest.mark.anyio
@@ -123,3 +129,72 @@ class TestSystemImageUploadAPI:
         assert response.status_code == 400
         assert response.json() == upstream_body
         self.mock_post.assert_awaited_once()
+
+
+class HeldUploadServiceHandler(BaseHTTPRequestHandler):
+    """Fake upload service that holds each upload until the test releases it."""
+
+    def do_POST(self):
+        self.rfile.read(int(self.headers["Content-Length"]))
+        self.server.received.set()
+        self.server.release.wait(UPLOAD_SERVICE_HOLD_SECONDS)
+        self.server.responded.set()
+        body = b'{"url": "https://cdn.hotosm.org/tasking-manager/test.png"}'
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, format, *args):
+        pass  # keep test output quiet
+
+
+@pytest.mark.anyio
+class TestSystemImageUploadEventLoopAPI:
+    @pytest.fixture(autouse=True)
+    async def _setup(self, db_connection_fixture):
+        test_user = await return_canned_user(db_connection_fixture)
+        await create_canned_user(db_connection_fixture, test_user)
+        self.user_token = f"Token {generate_encoded_token(test_user.id)}"
+        self.url = "/api/v2/system/image-upload/"
+        self.payload = {"mime": "image/png", "data": "dGVzdA==", "filename": "test.png"}
+
+        # A real HTTP server on the loopback interface rather than a mock, so
+        # the test holds for whichever HTTP client the route uses.
+        self.upload_service = ThreadingHTTPServer(
+            ("127.0.0.1", 0), HeldUploadServiceHandler
+        )
+        self.upload_service.received = threading.Event()
+        self.upload_service.release = threading.Event()
+        self.upload_service.responded = threading.Event()
+        threading.Thread(target=self.upload_service.serve_forever, daemon=True).start()
+        host, port = self.upload_service.server_address
+        with (
+            patch.object(settings, "IMAGE_UPLOAD_API_URL", f"http://{host}:{port}/"),
+            patch.object(settings, "IMAGE_UPLOAD_API_KEY", IMAGE_UPLOAD_API_KEY),
+        ):
+            yield
+        self.upload_service.release.set()
+        self.upload_service.shutdown()
+        self.upload_service.server_close()
+
+    async def test_upload_does_not_block_the_event_loop(self, client: AsyncClient):
+        upload = asyncio.create_task(
+            client.post(
+                self.url, headers={"Authorization": self.user_token}, json=self.payload
+            )
+        )
+        # Wait, in a worker thread, until the fake service is holding the upload.
+        received = await asyncio.to_thread(
+            self.upload_service.received.wait, UPLOAD_SERVICE_HOLD_SECONDS
+        )
+        # This coroutine shares the event loop with the upload. If the upload
+        # blocked the loop, it could only resume after the service answered.
+        loop_was_free = not self.upload_service.responded.is_set()
+        self.upload_service.release.set()
+        response = await upload
+
+        assert received
+        assert loop_was_free, "the event loop was blocked during the upload"
+        assert response.status_code == 201
