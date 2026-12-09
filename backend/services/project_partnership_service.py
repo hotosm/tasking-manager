@@ -70,8 +70,12 @@ class ProjectPartnershipService:
         partnership = ProjectPartnership()
         partnership.project_id = project_id
         partnership.partner_id = partner_id
-        partnership.started_on = started_on
-        partnership.ended_on = ended_on
+        # The columns hold naive UTC. Convert offset-aware input the same way the
+        # model does when saving, so that the two dates can be compared.
+        partnership.started_on = partnership.convert_to_utc_naive(started_on)
+        partnership.ended_on = (
+            partnership.convert_to_utc_naive(ended_on) if ended_on else None
+        )
 
         if (
             partnership.ended_on is not None
@@ -110,21 +114,30 @@ class ProjectPartnershipService:
             )
         partnership = ProjectPartnership(**partnership_record)
 
-        if (started_on is not None or ended_on is not None) and (
-            started_on != partnership.started_on or ended_on != partnership.ended_on
-        ):
+        # The stored dates are naive UTC. Convert offset-aware input the same way
+        # the model does when saving, so that it can be compared with them.
+        if started_on is not None:
+            started_on = partnership.convert_to_utc_naive(started_on)
+        if ended_on is not None:
+            ended_on = partnership.convert_to_utc_naive(ended_on)
+        started_on_changed = (
+            started_on is not None and started_on != partnership.started_on
+        )
+        ended_on_changed = ended_on is not None and ended_on != partnership.ended_on
+
+        if started_on_changed or ended_on_changed:
             partnership_history = ProjectPartnershipHistory()
             partnership_history.partnership_id = partnership.id
             partnership_history.project_id = partnership.project_id
             partnership_history.partner_id = partnership.partner_id
             partnership_history.action = ProjectPartnerAction.UPDATE.value
 
-            if started_on is not None and started_on != partnership.started_on:
+            if started_on_changed:
                 partnership_history.started_on_old = partnership.started_on
                 partnership_history.started_on_new = started_on
                 partnership.started_on = started_on
 
-            if ended_on is not None and ended_on != partnership.ended_on:
+            if ended_on_changed:
                 partnership_history.ended_on_old = partnership.ended_on
                 partnership_history.ended_on_new = ended_on
                 partnership.ended_on = ended_on

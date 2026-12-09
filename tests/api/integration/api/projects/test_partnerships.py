@@ -277,6 +277,35 @@ class TestCreatePartnershipAPI(PartnershipTestBase):
         [history] = await get_project_history(self.db, self.project_id)
         assert history["ended_on_new"] is None
 
+    async def test_stores_dates_converted_to_utc(self, client: AsyncClient):
+        resp = await client.post(
+            PARTNERSHIPS_URL,
+            json=self.payload(
+                startedOn="2024-01-01T02:00:00+02:00",
+                endedOn="2024-06-30T02:00:00+02:00",
+            ),
+            headers={"Authorization": self.admin_token},
+        )
+
+        assert resp.status_code == 201
+        [partnership] = await get_project_partnerships(self.db, self.project_id)
+        assert partnership["started_on"] == datetime(2024, 1, 1)
+        assert partnership["ended_on"] == datetime(2024, 6, 30)
+
+    async def test_accepts_dates_with_and_without_utc_offset(self, client: AsyncClient):
+        resp = await client.post(
+            PARTNERSHIPS_URL,
+            json=self.payload(
+                startedOn="2024-01-01T00:00:00", endedOn="2024-06-30T00:00:00Z"
+            ),
+            headers={"Authorization": self.admin_token},
+        )
+
+        assert resp.status_code == 201
+        [partnership] = await get_project_partnerships(self.db, self.project_id)
+        assert partnership["started_on"] == datetime(2024, 1, 1)
+        assert partnership["ended_on"] == datetime(2024, 6, 30)
+
 
 @pytest.mark.anyio
 class TestPatchPartnershipAPI(PartnershipTestBase):
@@ -395,11 +424,41 @@ class TestPatchPartnershipAPI(PartnershipTestBase):
         assert history["ended_on_old"] == datetime(2024, 6, 30)
         assert history["ended_on_new"] == datetime(2024, 9, 30)
 
-    async def test_unchanged_time_range_records_no_history(self, client: AsyncClient):
+    async def test_converts_a_date_with_utc_offset_to_utc(self, client: AsyncClient):
         resp = await client.patch(
             self.url,
-            json={"startedOn": "2024-01-01T00:00:00", "endedOn": "2024-06-30T00:00:00"},
+            json={"endedOn": "2024-09-30T02:00:00+02:00"},
             headers={"Authorization": self.admin_token},
+        )
+
+        assert resp.status_code == 200
+        partnership = await get_partnership(self.db, self.partnership_id)
+        assert partnership["started_on"] == datetime(2024, 1, 1)
+        assert partnership["ended_on"] == datetime(2024, 9, 30)
+
+        [history] = await get_project_history(self.db, self.project_id)
+        assert history["started_on_new"] is None
+        assert history["ended_on_old"] == datetime(2024, 6, 30)
+        assert history["ended_on_new"] == datetime(2024, 9, 30)
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"startedOn": "2024-01-01T00:00:00", "endedOn": "2024-06-30T00:00:00"},
+            # Same shape and date format as the project edit form sends
+            {
+                "startedOn": "2024-01-01T00:00:00.000Z",
+                "endedOn": "2024-06-30T00:00:00.000Z",
+            },
+            {"endedOn": "2024-06-30T00:00:00"},
+        ],
+        ids=["without-offset", "edit-form", "end-date-only"],
+    )
+    async def test_unchanged_time_range_records_no_history(
+        self, client: AsyncClient, payload
+    ):
+        resp = await client.patch(
+            self.url, json=payload, headers={"Authorization": self.admin_token}
         )
 
         assert resp.status_code == 200
