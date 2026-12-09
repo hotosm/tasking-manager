@@ -230,8 +230,12 @@ class TestCreatePartnershipAPI(PartnershipTestBase):
             headers={"Authorization": self.admin_token},
         )
 
-        assert resp.is_success
         [partnership] = await get_project_partnerships(self.db, self.project_id)
+        assert resp.status_code == 201
+        assert resp.json() == {
+            "Success": f"Partner {self.partner_id} assigned to project {self.project_id}",
+            "partnershipId": partnership["id"],
+        }
         assert partnership["partner_id"] == self.partner_id
         assert partnership["started_on"] == datetime(2024, 1, 1)
         assert partnership["ended_on"] == datetime(2024, 6, 30)
@@ -255,7 +259,7 @@ class TestCreatePartnershipAPI(PartnershipTestBase):
             PARTNERSHIPS_URL, json=payload, headers={"Authorization": self.admin_token}
         )
 
-        assert resp.is_success
+        assert resp.status_code == 201
         [partnership] = await get_project_partnerships(self.db, self.project_id)
         assert partnership["started_on"] == datetime(2024, 1, 1)
         assert partnership["ended_on"] is None
@@ -341,7 +345,13 @@ class TestPatchPartnershipAPI(PartnershipTestBase):
             headers={"Authorization": self.admin_token},
         )
 
-        assert resp.is_success
+        assert resp.status_code == 200
+        assert resp.json() == {
+            "Success": "Updated time range. startedOn: 2024-02-01 00:00:00, "
+            "endedOn: 2024-09-30 00:00:00",
+            "startedOn": "2024-02-01 00:00:00",
+            "endedOn": "2024-09-30 00:00:00",
+        }
         partnership = await get_partnership(self.db, self.partnership_id)
         assert partnership["started_on"] == datetime(2024, 2, 1)
         assert partnership["ended_on"] == datetime(2024, 9, 30)
@@ -361,7 +371,9 @@ class TestPatchPartnershipAPI(PartnershipTestBase):
             headers={"Authorization": self.admin_token},
         )
 
-        assert resp.is_success
+        assert resp.status_code == 200
+        assert resp.json()["startedOn"] == "2024-01-01 00:00:00"
+        assert resp.json()["endedOn"] == "2024-09-30 00:00:00"
         partnership = await get_partnership(self.db, self.partnership_id)
         assert partnership["started_on"] == datetime(2024, 1, 1)
         assert partnership["ended_on"] == datetime(2024, 9, 30)
@@ -379,7 +391,7 @@ class TestPatchPartnershipAPI(PartnershipTestBase):
             headers={"Authorization": self.admin_token},
         )
 
-        assert resp.is_success
+        assert resp.status_code == 200
         await self.assert_partnership_unchanged()
 
 
@@ -426,7 +438,10 @@ class TestDeletePartnershipAPI(PartnershipTestBase):
             self.url, headers={"Authorization": self.admin_token}
         )
 
-        assert resp.is_success
+        assert resp.status_code == 200
+        assert resp.json() == {
+            "Success": f"Partnership ID {self.partnership_id} deleted"
+        }
         assert await get_partnership(self.db, self.partnership_id) is None
 
         [history] = await get_project_history(self.db, self.project_id)
