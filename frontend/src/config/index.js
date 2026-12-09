@@ -71,6 +71,13 @@ export const IS_SANDBOX_ENABLED = truthyValues.includes(
   process.env.REACT_APP_ENABLE_SANDBOX?.toLowerCase() ?? '',
 );
 
+// 'hanko' adds the HOT account login (login.hotosm.org) next to the OSM one
+export const IS_HANKO_AUTH = process.env.REACT_APP_AUTH_PROVIDER === 'hanko';
+export const HANKO_URL = process.env.REACT_APP_HANKO_URL || 'https://login.hotosm.org';
+// HOT's Portal; by default next to the login app (login.hotosm.org -> portal.hotosm.org)
+export const PORTAL_URL =
+  process.env.REACT_APP_PORTAL_URL || HANKO_URL.replace('login.', 'portal.');
+
 export const TASK_COLOURS = {
   READY: '#fff',
   LOCKED_FOR_MAPPING: '#fff',

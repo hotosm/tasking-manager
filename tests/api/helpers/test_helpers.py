@@ -8,6 +8,7 @@ from typing import Tuple
 
 from backend.exceptions import NotFound
 import geojson
+from hotosm_auth import HankoUser
 
 from backend.models.dtos.organisation_dto import UpdateOrganisationDTO
 from backend.models.dtos.project_dto import (
@@ -57,6 +58,8 @@ TEST_CAMPAIGN_NAME = "Test Campaign"
 TEST_CAMPAIGN_ID = 1
 TEST_MESSAGE_SUBJECT = "Test subject"
 TEST_MESSAGE_DETAILS = "This is a test message"
+TEST_HANKO_USER_ID = "8b1d3a52-6c1e-4f0a-9d3b-2f7e5c4a1b90"
+TEST_HANKO_USER_EMAIL = "hanko@test.com"
 
 
 async def create_mapping_levels(db):
@@ -261,6 +264,16 @@ async def return_canned_user(db, username=TEST_USERNAME, id=TEST_USER_ID) -> Use
     test_user.date_registered = datetime.utcnow()
 
     return test_user
+
+
+def return_canned_hanko_user(
+    id=TEST_HANKO_USER_ID, email=TEST_HANKO_USER_EMAIL
+) -> HankoUser:
+    """Returns a canned Hanko user, as the JWT validation gives it"""
+    now = datetime.utcnow()
+    return HankoUser(
+        id=id, email=email, email_verified=True, created_at=now, updated_at=now
+    )
 
 
 def generate_encoded_token(user_id: int):

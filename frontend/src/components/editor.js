@@ -6,6 +6,8 @@ import * as iD from '@openstreetmap/id';
 import '@openstreetmap/id/dist/iD.css';
 
 import { OSM_CLIENT_ID, OSM_REDIRECT_URI, OSM_SERVER_URL } from '../config';
+import { checkRevokedOsmToken, useHankoOsmToken } from '../store/actions/hanko';
+import { isHankoSession } from '../utils/login';
 import messages from './messages';
 import {
   captureIdEditorPackage,
@@ -20,6 +22,8 @@ export default function Editor({ setDisable, comment, presets, imagery, gpxUrl, 
   const dispatch = useDispatch();
   const intl = useIntl();
   const session = useSelector((state) => state.auth.session);
+  useHankoOsmToken();
+  const token = useSelector((state) => state.auth.token);
   const iDContext = useSelector((state) => state.editor.context);
   const locale = useSelector((state) => state.preferences.locale);
   const [customImageryIsSet, setCustomImageryIsSet] = useState(false);
@@ -88,7 +92,15 @@ export default function Editor({ setDisable, comment, presets, imagery, gpxUrl, 
   }, [comment, iDContext]);
 
   useEffect(() => {
-    if (session && locale && iD && iDContext && iDContext.__idEditorType === 'official') {
+    // HOT account sessions get the OSM token after the page loads: start iD once it's
+    // there, or it starts twice
+    if (
+      session?.osm_oauth_token &&
+      locale &&
+      iD &&
+      iDContext &&
+      iDContext.__idEditorType === 'official'
+    ) {
       // if presets is not a populated list we need to set it as null
       try {
         if (presets.length) {
@@ -98,6 +110,18 @@ export default function Editor({ setDisable, comment, presets, imagery, gpxUrl, 
         }
       } catch (e) {
         officialID.presetManager.addablePresetIDs(null);
+      }
+      const auth = {
+        url: OSM_SERVER_URL,
+        client_id: OSM_CLIENT_ID,
+        redirect_uri: OSM_REDIRECT_URI,
+        access_token: session.osm_oauth_token,
+      };
+      const osm = iDContext.connection();
+      if (isHankoSession(token)) {
+        // Only TM's OSM server, like Rapid. With more than one, iD shows its "live/dev"
+        // switch, which uses iD's own OAuth client and loses the token stored in TM.
+        osm.apiConnections([auth]);
       }
       // setup the context
       iDContext
@@ -137,14 +161,10 @@ export default function Editor({ setDisable, comment, presets, imagery, gpxUrl, 
           });
       }
 
-      let osm = iDContext.connection();
-      var auth = {
-        url: OSM_SERVER_URL,
-        client_id: OSM_CLIENT_ID,
-        redirect_uri: OSM_REDIRECT_URI,
-        access_token: session.osm_oauth_token,
-      };
       osm.switch(auth);
+
+      // A failed save may be a token the user revoked in OSM: reconnect the account
+      iDContext.uploader().on('resultErrors.tm', () => dispatch(checkRevokedOsmToken()));
 
       const thereAreChanges = (changes) =>
         changes.modified.length || changes.created.length || changes.deleted.length;
@@ -157,7 +177,7 @@ export default function Editor({ setDisable, comment, presets, imagery, gpxUrl, 
         }
       });
     }
-  }, [session, iDContext, setDisable, presets, locale, gpxUrl, intl]);
+  }, [session, token, iDContext, setDisable, presets, locale, gpxUrl, intl, dispatch]);
 
   return <div className="w-100 vh-minus-69-ns" id="id-container"></div>;
 }

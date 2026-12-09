@@ -5,6 +5,7 @@ import messages from './messages';
 import { API_URL } from '../../config';
 import { CustomButton } from '../button';
 import { NineCellsGridIcon, MappedIcon } from '../svgIcons';
+import { fetchCredentials } from '../../network/genericJSONRequest';
 
 export const DownloadAOIButton = ({ projectId, className }: Object) => (
   <a
@@ -30,6 +31,7 @@ export const DownloadTaskGridButton = ({ projectId, className }: Object) => {
       }
       const response = await fetch(`${API_URL}projects/${projectId}/tasks/?as_file=true`, {
         headers,
+        ...fetchCredentials,
       });
       if (!response.ok) throw new Error('Failed to download');
 

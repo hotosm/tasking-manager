@@ -1,4 +1,5 @@
 from fastapi import APIRouter
+from hotosm_auth_fastapi import create_admin_mappings_router_psycopg
 
 from backend.api.annotations import resources as annotation_resources
 from backend.api.campaigns import resources as campaign_resources
@@ -30,6 +31,7 @@ from backend.api.system import applications as system_applications
 from backend.api.system import authentication as system_authentication
 from backend.api.system import banner as system_banner
 from backend.api.system import general as system_general
+from backend.api.system import hanko as system_hanko
 from backend.api.system import image_upload as system_image_upload
 from backend.api.system import statistics as system_statistics
 from backend.api.tasks import actions as task_actions
@@ -42,6 +44,9 @@ from backend.api.users import openstreetmap as users_openstreetmap
 from backend.api.users import resources as user_resources
 from backend.api.users import statistics as user_statistics
 from backend.api.users import tasks as users_tasks
+from backend.config import settings
+from backend.db import get_db
+from backend.services.users.hanko_service import APP_NAME
 
 v2 = APIRouter(prefix="/api/v2")
 
@@ -108,6 +113,8 @@ def add_api_end_points(api):
     v2.include_router(system_banner.router)
     v2.include_router(system_statistics.router)
     v2.include_router(system_authentication.router)
+    if settings.AUTH_PROVIDER == "hanko":
+        v2.include_router(system_hanko.router)
     v2.include_router(system_image_upload.router)
 
     # Notifications REST endpoint
@@ -120,3 +127,18 @@ def add_api_end_points(api):
     v2.include_router(partners_statistics.router)
 
     api.include_router(v2)
+
+    if settings.AUTH_PROVIDER == "hanko":
+        # login's admin panel manages Hanko → TM user mappings through
+        # {app_url}/api/admin/mappings (outside /api/v2). Admins: ADMIN_EMAILS.
+        api.include_router(
+            create_admin_mappings_router_psycopg(
+                get_db,
+                app_name=APP_NAME,
+                user_table="users",
+                user_id_column="id",
+                user_name_column="username",
+                user_email_column="email_address",
+            ),
+            prefix="/api",
+        )

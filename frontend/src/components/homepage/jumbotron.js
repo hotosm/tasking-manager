@@ -9,7 +9,12 @@ import { Button } from '../button';
 import { SignUp } from '../header/signUp';
 import bannerHR from '../../assets/img/banner_2500.jpg';
 import bannerLR from '../../assets/img/banner_824.jpg';
-import { HOMEPAGE_VIDEO_URL, HOMEPAGE_IMG_HIGH, HOMEPAGE_IMG_LOW } from '../../config';
+import {
+  HOMEPAGE_VIDEO_URL,
+  HOMEPAGE_IMG_HIGH,
+  HOMEPAGE_IMG_LOW,
+  IS_HANKO_AUTH,
+} from '../../config';
 
 function JumbotronButtons() {
   const token = useSelector((state) => state.auth.token);
@@ -20,7 +25,7 @@ function JumbotronButtons() {
           <FormattedMessage {...messages.startButton} />
         </Button>
       </Link>
-      {!token && (
+      {!token && !IS_HANKO_AUTH && (
         <Popup
           trigger={
             <Button className="bg-white blue-dark mt3 mt0-ns">

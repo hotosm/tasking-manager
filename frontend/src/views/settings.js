@@ -8,6 +8,7 @@ import { PersonalInformationForm } from '../components/user/forms/personalInform
 import { UserSettingsForm } from '../components/user/forms/settings';
 import { UserNotificationsForm } from '../components/user/forms/notifications';
 import { UserInterestsForm } from '../components/user/forms/interests';
+import { HotAccountBar } from '../components/hotAccount';
 import { useSetTitleTag } from '../hooks/UseMetaTags';
 
 export function Settings() {
@@ -26,6 +27,7 @@ export function Settings() {
     <div className="pull-center">
       <UserTopBar />
       <div className="cf pa4 pb5 bg-blue-light-paper">
+        <HotAccountBar />
         <div className="fl w-100 w-60-l pb3 pr3-l">
           <UserInterestsForm />
           <UserSettingsForm />
