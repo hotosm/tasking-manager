@@ -101,11 +101,11 @@ class ProjectPartnershipService:
         ended_on: Optional[datetime.datetime],
     ) -> ProjectPartnership:
         partnership_record = await ProjectPartnership.get_by_id(partnership_id, db)
-        partnership = ProjectPartnership(**partnership_record)
-        if partnership is None:
+        if partnership_record is None:
             raise NotFound(
                 sub_code="PARTNERSHIP_NOT_FOUND", partnership_id=partnership_id
             )
+        partnership = ProjectPartnership(**partnership_record)
 
         if (started_on is not None or ended_on is not None) and (
             started_on != partnership.started_on or ended_on != partnership.ended_on
@@ -145,11 +145,11 @@ class ProjectPartnershipService:
     @staticmethod
     async def delete_partnership(partnership_id: int, db: Database):
         partnership_record = await ProjectPartnership.get_by_id(partnership_id, db)
-        partnership = ProjectPartnership(**partnership_record)
-        if partnership is None:
+        if partnership_record is None:
             raise NotFound(
                 sub_code="PARTNERSHIP_NOT_FOUND", partnership_id=partnership_id
             )
+        partnership = ProjectPartnership(**partnership_record)
 
         partnership_history = ProjectPartnershipHistory()
         partnership_history.partnership_id = partnership_id
