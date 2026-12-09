@@ -64,6 +64,9 @@ class ProjectPartnershipService:
         started_on: Optional[datetime.datetime],
         ended_on: Optional[datetime.datetime],
     ) -> int:
+        # Raises NotFound (PARTNER_NOT_FOUND) for an unknown partner
+        await Partner.get_by_id(partner_id, db)
+
         partnership = ProjectPartnership()
         partnership.project_id = project_id
         partnership.partner_id = partner_id

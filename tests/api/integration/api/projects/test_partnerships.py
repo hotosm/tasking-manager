@@ -223,6 +223,17 @@ class TestCreatePartnershipAPI(PartnershipTestBase):
         assert resp.status_code == 404
         assert resp.json()["error"]["sub_code"] == "PROJECT_NOT_FOUND"
 
+    async def test_returns_404_if_partner_not_found(self, client: AsyncClient):
+        resp = await client.post(
+            PARTNERSHIPS_URL,
+            json=self.payload(partnerId=999999),
+            headers={"Authorization": self.admin_token},
+        )
+
+        assert resp.status_code == 404
+        assert resp.json()["error"]["sub_code"] == "PARTNER_NOT_FOUND"
+        assert await get_project_partnerships(self.db, self.project_id) == []
+
     async def test_creates_partnership_and_history_record(self, client: AsyncClient):
         resp = await client.post(
             PARTNERSHIPS_URL,
