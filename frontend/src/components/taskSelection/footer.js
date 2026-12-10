@@ -7,7 +7,12 @@ import PropTypes from 'prop-types';
 
 import messages from './messages';
 import { getEditors } from '../../utils/editorsList';
-import { openEditor, formatJosmUrl } from '../../utils/openEditor';
+import {
+  openEditor,
+  formatJosmUrl,
+  prepareJosmWindow,
+  requiresJosmPopup,
+} from '../../utils/openEditor';
 import { useFetchLockedTasks } from '../../hooks/UseLockedTasks';
 import { pushToLocalJSONAPI, fetchLocalJSONAPI } from '../../network/genericJSONRequest';
 import { Dropdown } from '../dropdown';
@@ -27,7 +32,6 @@ const TaskSelectionFooter = ({
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const token = useSelector((state) => state.auth.token);
-  const locale = useSelector((state) => state.preferences.locale);
   const [editor, setEditor] = useState(project?.sandbox ? 'ID' : defaultUserEditor);
   const [editorOptions, setEditorOptions] = useState([]);
   const [isPending, setIsPending] = useState(false);
@@ -43,7 +47,6 @@ const TaskSelectionFooter = ({
       selectedTasks,
       [window.innerWidth, window.innerHeight],
       windowObjectReference,
-      locale,
     );
     updateReduxState(selectedTasks, project.projectId, status);
     setIsPending(false);
@@ -51,8 +54,7 @@ const TaskSelectionFooter = ({
   };
 
   const lockFailed = (windowObjectReference, message) => {
-    // JOSM and iD don't open a new window
-    if (!['JOSM', 'ID', 'RAPID'].includes(editor)) {
+    if (windowObjectReference && !windowObjectReference.closed) {
       windowObjectReference.close();
     }
     fetchLockedTasks();
@@ -66,6 +68,30 @@ const TaskSelectionFooter = ({
     dispatch({ type: 'SET_TASKS_STATUS', status: status });
   };
 
+  const lockForValidation = (windowObjectReference) => {
+    const mappedTasks = selectedTasks.filter((id) =>
+      tasks.features.some(
+        (task) => task.properties.taskId === id && task.properties.taskStatus === 'MAPPED',
+      ),
+    );
+    if (!mappedTasks.length) {
+      if (windowObjectReference && !windowObjectReference.closed) windowObjectReference.close();
+      setLockError('noMappedTasksSelected');
+      return;
+    }
+
+    setIsPending(true);
+    pushToLocalJSONAPI(
+      `projects/${project.projectId}/tasks/actions/lock-for-validation/`,
+      JSON.stringify({ taskIds: mappedTasks }),
+      token,
+    )
+      .then(() => {
+        lockSuccess('LOCKED_FOR_VALIDATION', 'validate', windowObjectReference);
+      })
+      .catch((e) => lockFailed(windowObjectReference, e.message));
+  };
+
   const lockTasks = async () => {
     // if user can not map or validate the project, lead him to the explore projects page
     if (
@@ -76,7 +102,7 @@ const TaskSelectionFooter = ({
       return;
     }
     // then pass to the JOSM check and validate/map checks
-    if (editor === 'JOSM' && !window.safari) {
+    if (editor === 'JOSM' && !requiresJosmPopup()) {
       try {
         await fetch(formatJosmUrl('version', { jsonp: 'checkJOSM' }));
       } catch (e) {
@@ -85,30 +111,18 @@ const TaskSelectionFooter = ({
       }
     }
     let windowObjectReference;
-    if (!['JOSM', 'ID', 'RAPID'].includes(editor)) {
+    if (editor === 'JOSM') {
+      try {
+        windowObjectReference = prepareJosmWindow();
+      } catch (error) {
+        setLockError('JOSM');
+        return;
+      }
+    } else if (!['ID', 'RAPID'].includes(editor)) {
       windowObjectReference = window.open('', `TM-${project.projectId}-${selectedTasks}`);
     }
     if (['validateSelectedTask', 'validateAnotherTask', 'validateATask'].includes(taskAction)) {
-      const mappedTasks = selectedTasks.filter(
-        (id) =>
-          tasks.features.filter(
-            (task) => task.properties.taskId === id && task.properties.taskStatus === 'MAPPED',
-          ).length,
-      );
-      if (!mappedTasks.length) {
-        setLockError('noMappedTasksSelected');
-      } else {
-        setIsPending(true);
-        pushToLocalJSONAPI(
-          `projects/${project.projectId}/tasks/actions/lock-for-validation/`,
-          JSON.stringify({ taskIds: mappedTasks }),
-          token,
-        )
-          .then((res) => {
-            lockSuccess('LOCKED_FOR_VALIDATION', 'validate', windowObjectReference);
-          })
-          .catch((e) => lockFailed(windowObjectReference, e.message));
-      }
+      lockForValidation(windowObjectReference);
     }
     if (['mapSelectedTask', 'mapAnotherTask', 'mapATask'].includes(taskAction)) {
       setIsPending(true);
@@ -130,7 +144,6 @@ const TaskSelectionFooter = ({
         selectedTasks,
         [window.innerWidth, window.innerHeight],
         windowObjectReference,
-        locale,
       );
       const endpoint = taskAction === 'resumeMapping' ? 'map' : 'validate';
       navigate(`/projects/${project.projectId}/${endpoint}/${urlParams}`);
