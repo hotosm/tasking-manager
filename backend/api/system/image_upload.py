@@ -1,8 +1,8 @@
 import json
 
-import requests
 from fastapi import APIRouter, Body, Depends, Request
 from fastapi.responses import JSONResponse
+from httpx import AsyncClient
 
 from backend.config import settings
 from backend.models.dtos.user_dto import AuthUserDTO
@@ -92,8 +92,13 @@ async def post_image(
         url = "{}?filename={}".format(
             settings.IMAGE_UPLOAD_API_URL, data.get("filename")
         )
-        result = requests.post(url, headers=headers, data=json.dumps({"image": data}))
-        if result.ok:
+        # The timeout stops a connection that never answers from hanging the
+        # request; 60 seconds is generous for a single image.
+        async with AsyncClient(timeout=60) as client:
+            result = await client.post(
+                url, headers=headers, content=json.dumps({"image": data})
+            )
+        if result.is_success:
             return JSONResponse(content=result.json(), status_code=201)
         else:
             return JSONResponse(content=result.json(), status_code=400)
