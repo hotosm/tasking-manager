@@ -85,7 +85,7 @@ pre-commit install
 ## Decisions Already Made
 
 - **Dependencies are pinned exactly** in `pyproject.toml` and Python is
-  constrained to `>=3.10,<=3.11`. A dependency or runtime bump is its own PR,
+  constrained to `>=3.10,<3.12`. A dependency or runtime bump is its own PR,
   never a drive-by.
 - **Business logic lives in `backend/services/`.** Routes validate and
   delegate.
