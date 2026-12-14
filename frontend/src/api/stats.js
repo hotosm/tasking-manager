@@ -94,8 +94,6 @@ export const useUserOsmStatsQuery = (id) => {
   return useQuery({
     queryKey: ['user-osm-stats'],
     queryFn: fetchUserOsmStats,
-    // userDetail.test.js fails on CI when useErrorBoundary=true
-    useErrorBoundary: process.env.NODE_ENV !== 'test',
     select: (data) => data.data.result,
     enabled: !!id,
   });

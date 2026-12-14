@@ -15,6 +15,7 @@ from backend.db import db_connection
 from backend.exceptions import BadRequest, Conflict, Forbidden, NotFound, Unauthorized
 from backend.routes import add_api_end_points
 from backend.services.users.authentication_service import TokenAuthBackend
+from backend.services.users.hanko_service import init_hanko_auth
 
 
 def get_application() -> FastAPI:
@@ -116,6 +117,8 @@ def get_application() -> FastAPI:
         expose_headers=["Content-Disposition"],
     )
 
+    if settings.AUTH_PROVIDER == "hanko":
+        init_hanko_auth()
     _app.add_middleware(
         AuthenticationMiddleware, backend=TokenAuthBackend(), on_error=None
     )

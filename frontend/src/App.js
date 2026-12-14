@@ -1,4 +1,4 @@
-import { Suspense, useEffect } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { RouterProvider } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import ReactPlaceholder from 'react-placeholder';
@@ -12,7 +12,8 @@ import './assets/styles/index.scss';
 
 import { getUserDetails } from './store/actions/auth';
 import { store } from './store';
-import { ORG_NAME, MATOMO_ID } from './config';
+import { ORG_NAME, MATOMO_ID, IS_HANKO_AUTH } from './config';
+import { HankoSession } from './components/hotAccount';
 import { Preloader } from './components/preloader';
 import { FallbackComponent } from './views/fallback';
 import { Banner, ArchivalNotificationBanner } from './components/banner/index';
@@ -42,15 +43,19 @@ const App = () => {
   useMeta({ name: 'author', content: ORG_NAME });
   const isLoading = useSelector((state) => state.loader.isLoading);
   const locale = useSelector((state) => state.preferences.locale);
+  // With only the HOT account cookie there is no token yet. The pages wait for the session,
+  // otherwise they send the user to /login and the link they opened is lost.
+  const [hankoLoading, setHankoLoading] = useState(IS_HANKO_AUTH && !store.getState().auth.token);
+  const onHankoLoaded = useCallback(() => setHankoLoading(false), []);
 
   useEffect(() => {
     // fetch user details endpoint when the user is returning to a logged in session
-    store.dispatch(getUserDetails(store.getState()));
+    if (!IS_HANKO_AUTH) store.dispatch(getUserDetails(store.getState()));
   }, []);
 
   return (
     <ErrorBoundary fallback={<FallbackComponent />}>
-      {isLoading ? (
+      {isLoading || hankoLoading ? (
         <Preloader />
       ) : (
         <div className="w-100 base-font bg-white" lang={locale}>
@@ -77,6 +82,7 @@ const App = () => {
           />
         </div>
       )}
+      {IS_HANKO_AUTH && <HankoSession onLoaded={onHankoLoaded} />}
     </ErrorBoundary>
   );
 };

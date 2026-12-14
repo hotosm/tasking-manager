@@ -86,6 +86,7 @@ nav:
       - Migration: sysadmins/migration.md
       - Deployment: sysadmins/deployment.md
       - Customize: sysadmins/customize.md
+      - HOT Account Login: sysadmins/hot-account-login.md
       - CI: sysadmins/ci-cd.md
   - Working Groups: working-groups.md
   - Validation: validation.md

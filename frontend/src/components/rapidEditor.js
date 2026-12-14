@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import PropTypes from 'prop-types';
 
 import { OSM_CLIENT_ID, OSM_REDIRECT_URI, OSM_SERVER_API_URL, OSM_SERVER_URL } from '../config';
+import { checkRevokedOsmToken, useHankoOsmToken } from '../store/actions/hanko';
 import { types } from '../store/actions/editor';
 
 // We import from a CDN using a SEMVER minor version range
@@ -143,6 +144,8 @@ function RapidEditor({
 }) {
   const dispatch = useDispatch();
   const session = useSelector((state) => state.auth.session);
+  useHankoOsmToken();
+  const hasOsmToken = !!session?.osm_oauth_token;
   const [rapidLoaded, setRapidLoaded] = useState(window.Rapid !== undefined);
   const { context, dom } = useSelector((state) => state.editor.rapidContext);
   const locale = useSelector((state) => state.preferences.locale);
@@ -224,7 +227,10 @@ function RapidEditor({
   useEffect(() => {
     const containerRoot = document.getElementById('rapid-container-root');
     const editListener = () => updateDisableState(setDisable, context.systems.editor);
-    if (context && dom) {
+    // A failed save may be a token the user revoked in OSM: reconnect the account
+    const saveErrorListener = () => dispatch(checkRevokedOsmToken());
+    // HOT account sessions get the OSM token after the page loads, Rapid starts once it's there
+    if (context && dom && hasOsmToken) {
       containerRoot.appendChild(dom);
       // init the ui or restart if it was loaded previously
       let promise;
@@ -246,6 +252,9 @@ function RapidEditor({
           editSystem.on('stablechange', editListener);
           editSystem.on('reset', editListener);
         }
+        if (context?.systems?.uploader) {
+          context.systems.uploader.on('resultErrors', saveErrorListener);
+        }
       });
     }
     return () => {
@@ -257,8 +266,11 @@ function RapidEditor({
         editSystem.off('stablechange', editListener);
         editSystem.off('reset', editListener);
       }
+      if (context?.systems?.uploader) {
+        context.systems.uploader.off('resultErrors', saveErrorListener);
+      }
     };
-  }, [dom, context, setDisable]);
+  }, [dom, context, setDisable, dispatch, hasOsmToken]);
 
   useEffect(() => {
     if (context?.systems?.editor) {

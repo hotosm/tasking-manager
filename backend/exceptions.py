@@ -88,3 +88,11 @@ class Conflict(BaseException):
         if message is None:
             message = get_message_from_sub_code(sub_code)
         BaseException.__init__(self, sub_code, message, 409, **kwargs)
+
+
+class BadGateway(BaseException):
+    def __init__(self, sub_code=None, message=None, **kwargs):
+        sub_code = sub_code if sub_code else "BAD_GATEWAY"
+        if message is None:
+            message = get_message_from_sub_code(sub_code)
+        BaseException.__init__(self, sub_code, message, 502, **kwargs)
