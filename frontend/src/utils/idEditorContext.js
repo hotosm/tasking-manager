@@ -61,6 +61,23 @@ export function dropOtherEditorSavedEdits(context) {
   window.localStorage.setItem(SAVED_EDITS_OWNER_KEY, editorType);
 }
 
+// Shared by both editors: Bing when the project sets no imagery, so a previous
+// project's can't persist, and the `offset` from extraIdParams, else no offset.
+export function applyProjectImageryDefaults(background, idPackage, imagery, extraIdParams) {
+  if (!imagery) {
+    const bing = background.findSource('Bing');
+    if (!bing) return;
+    background.baseLayerSource(bing);
+  }
+  if (!extraIdParams) {
+    background.offset([0, 0]);
+    return;
+  }
+  const offsetStr = new URLSearchParams(extraIdParams).get('offset'); // "10,-10" metres
+  if (!offsetStr) return;
+  background.offset(idPackage.geoMetersToOffset(offsetStr.split(',').map(Number)));
+}
+
 // iD picks its background once, during init(), from the hash `background=`
 // param. Set it before init() so the project's imagery wins on a cold start.
 export function setBackgroundHashParam(imagery) {

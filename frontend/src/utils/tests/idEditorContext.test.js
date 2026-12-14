@@ -1,4 +1,5 @@
 import {
+  applyProjectImageryDefaults,
   dropOtherEditorSavedEdits,
   removeUnavailableImagerySources,
   setBackgroundHashParam,
@@ -162,5 +163,52 @@ describe('dropOtherEditorSavedEdits', () => {
     expect(() => dropOtherEditorSavedEdits(context)).not.toThrow();
     expect(context.savedEdits.clearSaved).not.toHaveBeenCalled();
     getItem.mockRestore();
+  });
+});
+
+describe('applyProjectImageryDefaults', () => {
+  const bing = { id: 'Bing' };
+  const createBackground = ({ hasBing = true } = {}) => ({
+    findSource: jest.fn((id) => (id === 'Bing' && hasBing ? bing : null)),
+    baseLayerSource: jest.fn(),
+    offset: jest.fn(),
+  });
+  // Built per test: CRA's jest config resets mock implementations between tests.
+  const createIdPackage = () => ({
+    geoMetersToOffset: jest.fn((meters) => meters.map((m) => m / 10)),
+  });
+
+  it('falls back to Bing and clears the offset when the project sets neither', () => {
+    const background = createBackground();
+    applyProjectImageryDefaults(background, createIdPackage(), undefined, undefined);
+    expect(background.baseLayerSource).toHaveBeenCalledWith(bing);
+    expect(background.offset).toHaveBeenCalledWith([0, 0]);
+  });
+
+  it('keeps the project imagery and applies its offset in metres', () => {
+    const background = createBackground();
+    const idPackage = createIdPackage();
+    applyProjectImageryDefaults(background, idPackage, 'EsriWorldImagery', 'offset=10,-10');
+    expect(background.baseLayerSource).not.toHaveBeenCalled();
+    expect(idPackage.geoMetersToOffset).toHaveBeenCalledWith([10, -10]);
+    expect(background.offset).toHaveBeenCalledWith([1, -1]);
+  });
+
+  it('leaves the offset alone when extraIdParams has no offset', () => {
+    const background = createBackground();
+    applyProjectImageryDefaults(
+      background,
+      createIdPackage(),
+      'EsriWorldImagery',
+      'photo_overlay=x',
+    );
+    expect(background.offset).not.toHaveBeenCalled();
+  });
+
+  it('stops when Bing is not available yet', () => {
+    const background = createBackground({ hasBing: false });
+    applyProjectImageryDefaults(background, createIdPackage(), undefined, 'offset=10,-10');
+    expect(background.baseLayerSource).not.toHaveBeenCalled();
+    expect(background.offset).not.toHaveBeenCalled();
   });
 });
