@@ -8,6 +8,9 @@ on:
       - develop
     paths:
       - "backend/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "scripts/docker/Dockerfile"
   workflow_dispatch:
 
 jobs:
@@ -40,9 +43,24 @@ jobs:
       image_name: ghcr.io/${{ github.repository }}/backend
       build_context: .
       build_dockerfile: ./scripts/docker/Dockerfile
-      pre_command: |
+      pre_command: &start_backend |
         cp .env tasking-manager.env
-        docker compose up -d tm-db tm-backend tm-migration tm-cron-jobs traefik
+        # The shared cache key covers only the OS. Check the image before mounting the checkout.
+        image=$(docker compose config --format json | jq -er '.services["tm-backend"].image')
+        expected=$(sha256sum pyproject.toml uv.lock scripts/docker/Dockerfile)
+        export TARGET_TAG=ci TAG_OVERRIDE=ci-local
+        if docker run --rm -i --pull=never --network=none -w /_lock \
+            --entrypoint sha256sum "$image" -c - <<< "$expected"; then
+          docker image tag "$image" "${image%:*}:ci-local"
+        else
+          docker compose build tm-backend
+        fi
+        docker compose -f docker-compose.yml -f - up -d tm-db tm-backend tm-migration tm-cron-jobs traefik <<'YAML'
+        services:
+          tm-cron-jobs:
+            volumes:
+              - ./backend:/usr/src/app/backend:ro
+        YAML
         docker compose exec tm-db bash -c "PGPASSWORD=tm psql -U tm -d tasking-manager <<EOF
         CREATE DATABASE taskingmanagertest;
         EOF"
@@ -61,12 +79,7 @@ jobs:
       image_name: ghcr.io/${{ github.repository }}/backend
       build_context: .
       build_dockerfile: ./scripts/docker/Dockerfile
-      pre_command: |
-        cp .env tasking-manager.env
-        docker compose up -d tm-db tm-backend tm-migration tm-cron-jobs traefik
-        docker compose exec tm-db bash -c "PGPASSWORD=tm psql -U tm -d tasking-manager <<EOF
-        CREATE DATABASE taskingmanagertest;
-        EOF"
+      pre_command: *start_backend
       compose_file: "docker-compose.yml"
       compose_service: tm-backend
       compose_command: pytest tests/api/integration/ -p no:warnings

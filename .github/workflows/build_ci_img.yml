@@ -10,6 +10,7 @@ on:
     paths:
       # Workflow is triggered only if deps change
       - "pyproject.toml"
+      - "uv.lock"
       - "scripts/docker/Dockerfile"
   # Allow manual trigger
   workflow_dispatch:
