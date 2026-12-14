@@ -23,15 +23,22 @@ export function getTaskNumberLabels(tasks, selectedTaskIds) {
   if (!tasks?.features || !selectedTaskIds || selectedTaskIds.length < 2) return null;
   const labels = tasks.features
     .filter((task) => selectedTaskIds.includes(task.properties?.taskId) && task.geometry)
-    .map((task) => {
+    .flatMap((task) => {
       const { type, coordinates } = task.geometry;
       // Plain geometries, not turf polygon(), which throws on a malformed ring.
       const parts = (type === 'MultiPolygon' ? coordinates : [coordinates]).map((rings) => ({
         type: 'Polygon',
         coordinates: rings,
       }));
-      const largest = parts.reduce((a, b) => (area(b) > area(a) ? b : a));
-      return point(centroid(largest).geometry.coordinates, { name: `#${task.properties.taskId}` });
+      // Skip a task turf can't place (e.g. empty coordinates) rather than crash the editor page.
+      try {
+        const largest = parts.reduce((a, b) => (area(b) > area(a) ? b : a));
+        return [
+          point(centroid(largest).geometry.coordinates, { name: `#${task.properties.taskId}` }),
+        ];
+      } catch (e) {
+        return [];
+      }
     });
   return featureCollection(labels);
 }

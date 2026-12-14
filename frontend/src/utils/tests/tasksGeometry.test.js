@@ -109,6 +109,23 @@ describe('getTaskNumberLabels', () => {
     expect(labels.features.map((f) => f.properties.name)).toStrictEqual(['#9', '#20']);
   });
 
+  it('skips tasks whose geometry has no coordinates instead of throwing', () => {
+    const empty = (taskId, geometry) => ({ type: 'Feature', properties: { taskId }, geometry });
+    const labels = getTaskNumberLabels(
+      {
+        type: 'FeatureCollection',
+        features: [
+          empty(1, { type: 'MultiPolygon', coordinates: [] }),
+          empty(2, { type: 'Polygon', coordinates: [] }),
+          empty(3, { type: 'Polygon', coordinates: [[]] }),
+          square(0, 0, 20),
+        ],
+      },
+      [1, 2, 3, 20],
+    );
+    expect(labels.features.map((f) => f.properties.name)).toStrictEqual(['#20']);
+  });
+
   it('works with the task geometries returned by the API', () => {
     const labels = getTaskNumberLabels(tasksGeojson, [1, 2]);
     expect(labels.features.map((f) => f.properties.name)).toStrictEqual(['#1', '#2']);
