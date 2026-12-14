@@ -9,6 +9,7 @@ import { OSM_CLIENT_ID, OSM_REDIRECT_URI, OSM_SERVER_URL } from '../config';
 import messages from './messages';
 import {
   captureIdEditorPackage,
+  dropOtherEditorSavedEdits,
   removeUnavailableImagerySources,
   resolveIdEditorContext,
   setBackgroundHashParam,
@@ -119,6 +120,7 @@ export default function Editor({ setDisable, comment, presets, imagery, gpxUrl, 
         setBackgroundHashParam(imageryRef.current);
         iDContext.init();
       }
+      dropOtherEditorSavedEdits(iDContext);
       removeUnavailableImagerySources(iDContext.background());
       if (gpxUrl) {
         fetch(gpxUrl)

@@ -17,6 +17,7 @@ import { getValidTokenOrInitiateAuth } from '../utils/sandboxUtils';
 import { useOsmFeaturesQuery } from '../api/projects';
 import {
   captureIdEditorPackage,
+  dropOtherEditorSavedEdits,
   removeUnavailableImagerySources,
   resolveIdEditorContext,
 } from '../utils/idEditorContext';
@@ -179,6 +180,7 @@ export default function SandboxEditor({
         } else {
           iDContext.init();
         }
+        dropOtherEditorSavedEdits(iDContext);
 
         removeUnavailableImagerySources(iDContext.background());
 

@@ -1,4 +1,8 @@
-import { removeUnavailableImagerySources, setBackgroundHashParam } from '../idEditorContext';
+import {
+  dropOtherEditorSavedEdits,
+  removeUnavailableImagerySources,
+  setBackgroundHashParam,
+} from '../idEditorContext';
 
 describe('removeUnavailableImagerySources', () => {
   it('removes the unavailable Kontur imagery source', () => {
@@ -90,5 +94,73 @@ describe('setBackgroundHashParam', () => {
     setBackgroundHashParam('EsriWorldImagery');
     expect(hashParams().get('background')).toEqual('EsriWorldImagery');
     expect(hashParams().get('map')).toEqual('18.00/27.74/85.32');
+  });
+});
+
+describe('dropOtherEditorSavedEdits', () => {
+  const OWNER_KEY = 'tm-id-saved-edits-editor';
+  const createContext = (editorType, { locked = true } = {}) => {
+    const history = { lock: jest.fn(() => locked), clearSaved: jest.fn() };
+    return { __idEditorType: editorType, history: () => history, savedEdits: history };
+  };
+
+  beforeEach(() => localStorage.clear());
+
+  it('drops OSM edits saved before the owner key existed when the Sandbox editor opens', () => {
+    const context = createContext('sandbox');
+    dropOtherEditorSavedEdits(context);
+    expect(context.savedEdits.clearSaved).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem(OWNER_KEY)).toEqual('sandbox');
+  });
+
+  it('drops Sandbox edits when the OSM editor opens', () => {
+    localStorage.setItem(OWNER_KEY, 'sandbox');
+    const context = createContext('official');
+    dropOtherEditorSavedEdits(context);
+    expect(context.savedEdits.clearSaved).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem(OWNER_KEY)).toEqual('official');
+  });
+
+  it('keeps edits saved by the same editor', () => {
+    localStorage.setItem(OWNER_KEY, 'sandbox');
+    const sandbox = createContext('sandbox');
+    dropOtherEditorSavedEdits(sandbox);
+    expect(sandbox.savedEdits.clearSaved).not.toHaveBeenCalled();
+
+    localStorage.clear();
+    const official = createContext('official');
+    dropOtherEditorSavedEdits(official);
+    expect(official.savedEdits.clearSaved).not.toHaveBeenCalled();
+    expect(localStorage.getItem(OWNER_KEY)).toBeNull();
+  });
+
+  it('keeps the owner when iD has no lock, so the next session drops the edits', () => {
+    localStorage.setItem(OWNER_KEY, 'sandbox');
+    const unlocked = createContext('official', { locked: false });
+    dropOtherEditorSavedEdits(unlocked);
+    expect(unlocked.savedEdits.clearSaved).not.toHaveBeenCalled();
+    expect(localStorage.getItem(OWNER_KEY)).toEqual('sandbox');
+
+    const next = createContext('official');
+    dropOtherEditorSavedEdits(next);
+    expect(next.savedEdits.clearSaved).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem(OWNER_KEY)).toEqual('official');
+  });
+
+  it('does nothing for a context without an editor type', () => {
+    const context = createContext(undefined);
+    expect(() => dropOtherEditorSavedEdits(context)).not.toThrow();
+    expect(() => dropOtherEditorSavedEdits(null)).not.toThrow();
+    expect(context.savedEdits.clearSaved).not.toHaveBeenCalled();
+  });
+
+  it('does nothing when localStorage is unavailable', () => {
+    const getItem = jest.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('SecurityError');
+    });
+    const context = createContext('sandbox');
+    expect(() => dropOtherEditorSavedEdits(context)).not.toThrow();
+    expect(context.savedEdits.clearSaved).not.toHaveBeenCalled();
+    getItem.mockRestore();
   });
 });

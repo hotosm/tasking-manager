@@ -40,6 +40,27 @@ export function resolveIdEditorContext(existingContext, editorType, buildContext
   return context;
 }
 
+const SAVED_EDITS_OWNER_KEY = 'tm-id-saved-edits-editor';
+
+// Both editors share iD's saved-edits storage, so one could restore the other's edits
+// (e.g. upload sandbox data to OSM). Call after init(): drops the other editor's edits.
+export function dropOtherEditorSavedEdits(context) {
+  const editorType = context?.__idEditorType;
+  if (!editorType) return;
+  let owner;
+  try {
+    // Unset means edits saved before this key existed: only the OSM editor used this storage.
+    owner = window.localStorage.getItem(SAVED_EDITS_OWNER_KEY) || 'official';
+  } catch {
+    // Without localStorage iD keeps saved edits in memory only, so nothing carries across.
+    return;
+  }
+  // clearSaved() is a no-op without iD's lock; keep the owner so the next session retries.
+  if (owner === editorType || !context.history().lock()) return;
+  context.history().clearSaved();
+  window.localStorage.setItem(SAVED_EDITS_OWNER_KEY, editorType);
+}
+
 // iD picks its background once, during init(), from the hash `background=`
 // param. Set it before init() so the project's imagery wins on a cold start.
 export function setBackgroundHashParam(imagery) {
