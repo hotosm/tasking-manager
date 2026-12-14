@@ -34,7 +34,7 @@ class CampaignDTO(BaseModel):
     logo: Optional[str] = None
     url: Optional[str] = None
     description: Optional[str] = None
-    organisations: List[OrganisationDTO] = Field(default=None, alias="organisations")
+    organisations: Optional[List[OrganisationDTO]] = None
 
     class Config:
         populate_by_name = True
