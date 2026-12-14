@@ -30,13 +30,14 @@ export function getTaskNumberLabels(tasks, selectedTaskIds) {
         type: 'Polygon',
         coordinates: rings,
       }));
-      // Skip a task turf can't place (e.g. empty coordinates) rather than crash the editor page.
       try {
         const largest = parts.reduce((a, b) => (area(b) > area(a) ? b : a));
         return [
           point(centroid(largest).geometry.coordinates, { name: `#${task.properties.taskId}` }),
         ];
-      } catch (e) {
+      } catch {
+        // Ignored on purpose: a label is cosmetic, so a task turf can't place (e.g. empty
+        // coordinates) goes unlabelled instead of crashing the editor page.
         return [];
       }
     });
