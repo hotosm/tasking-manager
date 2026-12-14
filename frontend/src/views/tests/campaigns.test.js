@@ -17,6 +17,12 @@ import { server, setupFaultyHandlers } from '../../network/tests/server';
 jest.mock('react-hot-toast', () => ({
   success: jest.fn(),
 }));
+// The admin edit page lazy-loads the markdown editor for "Message contributors". These
+// tests never use it, and compiling it on a cold Jest cache (as in CI) takes ~6 s.
+jest.mock('../../components/comments/commentInput', () => ({
+  __esModule: true,
+  default: () => null,
+}));
 
 const nameExistsResponse = (req, res, ctx) =>
   res(ctx.status(409), ctx.json({ Error: 'Campaign name already exists', SubCode: 'NameExists' }));
@@ -185,13 +191,15 @@ describe('EditCampaign', () => {
     };
   };
 
-  // First render of this page: ~6 s with a cold Jest cache (as in CI), over Jest's 5 s default.
   it('should display the campaign name by default', async () => {
     setup();
-    expect(await screen.findByDisplayValue('Campaign Name 123', {}, { timeout: 15000 })).toBe(
-      screen.getByLabelText('Name'),
+    await waitFor(
+      () => {
+        expect(screen.getByRole('textbox', { name: /name/i }).value).toBe('Campaign Name 123');
+      },
+      { timeout: 5000 },
     );
-  }, 20000);
+  });
 
   it('should display save button when project name is changed', async () => {
     const { user } = setup();
