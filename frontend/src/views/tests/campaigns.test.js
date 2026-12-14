@@ -185,15 +185,13 @@ describe('EditCampaign', () => {
     };
   };
 
+  // First render of this page: ~6 s with a cold Jest cache (as in CI), over Jest's 5 s default.
   it('should display the campaign name by default', async () => {
     setup();
-    await waitFor(
-      () => {
-        expect(screen.getByRole('textbox', { name: /name/i }).value).toBe('Campaign Name 123');
-      },
-      { timeout: 5000 },
+    expect(await screen.findByDisplayValue('Campaign Name 123', {}, { timeout: 15000 })).toBe(
+      screen.getByLabelText('Name'),
     );
-  });
+  }, 20000);
 
   it('should display save button when project name is changed', async () => {
     const { user } = setup();
