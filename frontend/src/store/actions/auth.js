@@ -57,8 +57,19 @@ export const logout = () => (dispatch) => {
   removeItem('action');
   removeItem('osm_oauth_token');
   removeItem('tasksSortOrder');
+  removeEditorTokens();
   dispatch(clearUserDetails());
 };
+
+export function removeEditorTokens() {
+  try {
+    Object.keys(localStorage)
+      .filter((key) => key.startsWith('sandbox_token_') || key.endsWith('oauth2_access_token'))
+      .forEach((key) => removeItem(key));
+  } catch (e) {
+    // localStorage not available
+  }
+}
 
 export function updateUserDetails(userDetails) {
   return {
