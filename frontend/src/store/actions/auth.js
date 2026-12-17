@@ -53,8 +53,8 @@ export const updateUserEmail = (userDetails, token, relevant_fields) => (dispatc
 };
 
 export const logout = () => (dispatch) => {
+  removeEditorTokens();
   if (isHankoSession(getItem('token'))) {
-    removeEditorTokens();
     // Deletes TM's cookie with the OSM token
     pushToLocalJSONAPI('system/authentication/osm/disconnect', null, HANKO_SESSION_TOKEN).catch(
       () => {},
