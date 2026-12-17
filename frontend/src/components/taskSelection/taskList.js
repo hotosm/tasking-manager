@@ -4,7 +4,7 @@ import Popup from 'reactjs-popup';
 import { useQueryParam, NumberParam, StringParam } from 'use-query-params';
 import ReactPlaceholder from 'react-placeholder';
 import bbox from '@turf/bbox';
-import { FormattedMessage, FormattedRelativeTime } from 'react-intl';
+import { FormattedMessage, FormattedRelativeTime, useIntl } from 'react-intl';
 
 import messages from './messages';
 import { TaskActivity } from './taskActivity';
@@ -12,7 +12,14 @@ import { compareTaskId, compareLastUpdate } from '../../utils/sorting';
 import { getItem, setItem } from '../../utils/safe_storage';
 import { selectUnit } from '../../utils/selectUnit';
 import { TASK_COLOURS } from '../../config';
-import { LockIcon, ListIcon, ZoomPlusIcon, CloseIcon, InternalLinkIcon } from '../svgIcons';
+import {
+  LockIcon,
+  ListIcon,
+  ZoomPlusIcon,
+  CloseIcon,
+  InternalLinkIcon,
+  CommentIcon,
+} from '../svgIcons';
 import { PaginatorLine, howManyPages } from '../paginator';
 import { Dropdown } from '../dropdown';
 import { TextField } from '../formInputs';
@@ -60,6 +67,7 @@ export function TaskItem({
   userCanValidate,
   selected = [],
 }: Object) {
+  const intl = useIntl();
   const [isCopied, setIsCopied] = useState(false);
   const location = useLocation();
   const { value, unit } = selectUnit(new Date(data.actionDate));
@@ -86,6 +94,17 @@ export function TaskItem({
           <span className="pl3 blue-dark fw7">
             <FormattedMessage {...messages.taskId} values={{ id: data.taskId }} />
           </span>
+          {data.numberOfComments > 0 && (
+            <span
+              className="pl2 blue-grey"
+              title={intl.formatMessage(messages.taskCommentsNumber, {
+                number: data.numberOfComments,
+              })}
+            >
+              <CommentIcon className="pr1 v-mid" height="14px" width="14px" />
+              {data.numberOfComments}
+            </span>
+          )}
           <FormattedRelativeTime value={value} unit={unit}>
             {(formattedTime) => (
               <>

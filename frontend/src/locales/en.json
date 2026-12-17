@@ -832,6 +832,7 @@
   "project.selectTask.footer.button.resumeMapping": "Resume mapping",
   "project.selectTask.footer.button.resumeValidation": "Resume validation",
   "project.tasks.list.lastUpdate": "Last updated by {user}",
+  "project.tasks.list.comments": "{number, plural, one {# comment} other {# comments}}",
   "project.tasks.list.details": "See task history",
   "project.tasks.list.zoom": "Zoom map to task",
   "project.tasks.list.copyLink": "Copy task link",

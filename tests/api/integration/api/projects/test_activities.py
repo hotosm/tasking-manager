@@ -35,7 +35,12 @@ class TestProjectsLastActivitiesAPI:
             t2.id, t2.project_id, self.test_author.id, self.db
         )
         await Task.unlock_task(
-            t2.id, t2.project_id, self.test_author.id, TaskStatus.MAPPED, self.db
+            t2.id,
+            t2.project_id,
+            self.test_author.id,
+            TaskStatus.MAPPED,
+            self.db,
+            comment="Test comment",
         )
 
         # Act
@@ -55,6 +60,9 @@ class TestProjectsLastActivitiesAPI:
         assert body["activity"][1]["taskId"] == 2
         assert body["activity"][1]["taskStatus"] == "MAPPED"
         assert body["activity"][1]["actionBy"] == self.test_author.username
+        # Only task 2 has a comment
+        assert body["activity"][0]["numberOfComments"] == 0
+        assert body["activity"][1]["numberOfComments"] == 1
 
 
 @pytest.mark.anyio

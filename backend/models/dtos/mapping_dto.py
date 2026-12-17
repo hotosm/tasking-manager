@@ -78,6 +78,7 @@ class TaskStatusDTO(BaseModel):
     task_status: Optional[str] = Field(alias="taskStatus", default=None)
     action_date: Optional[datetime] = Field(alias="actionDate", default=None)
     action_by: Optional[str] = Field(alias="actionBy", default=None)
+    comments_number: int = Field(alias="numberOfComments", default=0)
 
     class Config:
         populate_by_name = True

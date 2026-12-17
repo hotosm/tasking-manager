@@ -67,6 +67,24 @@ describe('Task Item', () => {
     );
   });
 
+  it('should show the number of comments if the task has comments', () => {
+    renderWithRouter(
+      <IntlProviders>
+        <TaskItem data={{ ...task, numberOfComments: 2 }} selectTask={jest.fn()} />
+      </IntlProviders>,
+    );
+    expect(screen.getByTitle('2 comments')).toHaveTextContent('2');
+  });
+
+  it('should not show the comment indicator if the task has no comments', () => {
+    renderWithRouter(
+      <IntlProviders>
+        <TaskItem data={{ ...task, numberOfComments: 0 }} selectTask={jest.fn()} />
+      </IntlProviders>,
+    );
+    expect(screen.queryByTitle(/comment/i)).not.toBeInTheDocument();
+  });
+
   it('should display task detail modal', async () => {
     act(() => {
       store.dispatch({ type: 'SET_TOKEN', token: 'validToken' });

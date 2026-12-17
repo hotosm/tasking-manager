@@ -6,6 +6,7 @@ export function updateTasksStatus(tasks, activities) {
       task.properties.taskStatus = activity.taskStatus;
       task.properties.actionDate = activity.actionDate;
       task.properties.actionBy = activity.actionBy;
+      task.properties.numberOfComments = activity.numberOfComments;
     }
   });
   return newTasks;

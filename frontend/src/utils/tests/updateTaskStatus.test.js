@@ -58,8 +58,8 @@ it('test update tasks geojson with new status from activities', () => {
 
   const activities = {
     activity: [
-      { taskId: 1, taskStatus: 'MAPPED', actionDate: null },
-      { taskId: 2, taskStatus: 'READY', actionDate: null },
+      { taskId: 1, taskStatus: 'MAPPED', actionDate: null, numberOfComments: 2 },
+      { taskId: 2, taskStatus: 'READY', actionDate: null, numberOfComments: 0 },
     ],
   };
 
@@ -72,6 +72,9 @@ it('test update tasks geojson with new status from activities', () => {
       (i) => i.properties.taskStatus === 'MAPPED' && i.properties.taskId === 1,
     ).length,
   ).toEqual(1);
+  expect(
+    updateTasksStatus(tasks, activities).features.map((i) => i.properties.numberOfComments),
+  ).toEqual([0, 2]);
 });
 
 it('test getActivityStatus', () => {
