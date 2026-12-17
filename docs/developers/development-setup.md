@@ -268,6 +268,15 @@ In order to send email correctly, set these variables as well:
   - `TM_SMTP_USE_TLS=0`
   - `TM_SMTP_USE_SSL=1` (Either TLS or SSL can be set to 1 but not both)
 
+#### Configuring a Custom Domain or External Network Access
+
+To expose Tasking Manager on an external network or use a custom domain instead of local addresses (`127.0.0.1` / `localhost`), update the URL variables in `tasking-manager.env` (based on `example.env`):
+
+- `TM_APP_BASE_URL`: Set this to the public URL of your frontend (for example, `https://your-domain.example.com`). This is used by the backend for email links and authentication callbacks.
+- `TM_APP_API_URL`: Set this to the public URL of your backend API (for example, `https://your-domain.example.com/api`).
+
+Note: For local development with OpenStreetMap authentication, use `127.0.0.1` rather than `localhost` as noted in `example.env`.
+
 #### Install Dependencies
 
 * Install project dependencies:
