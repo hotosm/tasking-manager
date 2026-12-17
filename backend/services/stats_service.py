@@ -304,15 +304,26 @@ class StatsService:
         ORDER BY th.task_id, th.action_date DESC
         """
 
+        # Subquery: Count the comments on each task
+        subquery_comments = """
+        SELECT th.task_id, COUNT(*) AS comments_number
+        FROM task_history th
+        WHERE th.project_id = :project_id
+        AND th.action = :comment_action
+        GROUP BY th.task_id
+        """
+
         # Main query: Join task statuses with latest actions and user details
         query_task_statuses = f"""
         SELECT
             t.id AS task_id,
             t.task_status,
             la.action_date,
-            u.username AS action_by
+            u.username AS action_by,
+            COALESCE(c.comments_number, 0) AS comments_number
         FROM tasks t
         LEFT JOIN ({subquery_latest_action}) la ON la.task_id = t.id
+        LEFT JOIN ({subquery_comments}) c ON c.task_id = t.id
         LEFT JOIN users u ON u.id = la.user_id
         WHERE t.project_id = :project_id
         ORDER BY t.id
@@ -331,6 +342,7 @@ class StatsService:
                 task_status=TaskStatus(row["task_status"]).name,
                 action_date=row["action_date"],
                 action_by=row["action_by"],
+                comments_number=row["comments_number"],
             )
             dto.activity.append(task_status_dto)
 

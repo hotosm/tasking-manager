@@ -358,6 +358,10 @@ export default defineMessages({
     id: 'project.tasks.list.lastUpdate',
     defaultMessage: 'Last updated by {user}',
   },
+  taskCommentsNumber: {
+    id: 'project.tasks.list.comments',
+    defaultMessage: '{number, plural, one {# comment} other {# comments}}',
+  },
   seeTaskHistory: {
     id: 'project.tasks.list.details',
     defaultMessage: 'See task history',
