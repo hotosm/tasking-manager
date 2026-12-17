@@ -14,7 +14,14 @@ import { HeaderLine } from '../projectDetail/header';
 import { Button } from '../button';
 import Portal from '../portal';
 import { SidebarIcon } from '../svgIcons';
-import { openEditor, getTaskGpxUrl, formatImageryUrl, formatJosmUrl } from '../../utils/openEditor';
+import {
+  openEditor,
+  getTaskGpxUrl,
+  formatImageryUrl,
+  formatJosmUrl,
+  prepareJosmWindow,
+  requiresJosmPopup,
+} from '../../utils/openEditor';
 import { getTaskContributors } from '../../utils/getTaskContributors';
 import { TaskHistory } from './taskActivity';
 import { ChangesetCommentTags } from './changesetComment';
@@ -201,35 +208,40 @@ export function TaskMapAction({ project, tasks, activeTasks, getTasks, action, e
 
   const callEditor = async (arr) => {
     setIsJosmError(false);
-    if (!disabled) {
-      setActiveEditor(arr[0].value);
-      const url = openEditor(
-        arr[0].value,
-        project,
-        tasks,
-        tasksIds,
-        [window.innerWidth, window.innerHeight],
-        null,
-      );
-      if (url) {
-        navigate(`./${url}`);
-        if (arr[0].value === 'JOSM') {
-          try {
-            await fetch(formatJosmUrl('version', { jsonp: 'checkJOSM' }));
-          } catch (e) {
-            setIsJosmError(true);
-            return;
-          }
-        }
-      } else {
-        navigate(`./?editor=${arr[0].value}`);
+    if (disabled) {
+      setShowMapChangesModal('reload editor');
+      return;
+    }
+    setActiveEditor(arr[0].value);
+    let windowObjectReference = null;
+    if (arr[0].value === 'JOSM') {
+      try {
+        windowObjectReference = prepareJosmWindow();
+      } catch (error) {
+        setIsJosmError(true);
+        return;
       }
-    } else {
-      // we need to return a promise in order to be called by useAsync
-      return new Promise((resolve, reject) => {
-        setShowMapChangesModal('reload editor');
-        resolve();
-      });
+    }
+    const url = openEditor(
+      arr[0].value,
+      project,
+      tasks,
+      tasksIds,
+      [window.innerWidth, window.innerHeight],
+      windowObjectReference,
+    );
+    if (!url) {
+      navigate(`./?editor=${arr[0].value}`);
+      return;
+    }
+    navigate(`./${url}`);
+    if (arr[0].value === 'JOSM' && !requiresJosmPopup()) {
+      try {
+        await fetch(formatJosmUrl('version', { jsonp: 'checkJOSM' }));
+      } catch (e) {
+        setIsJosmError(true);
+        return;
+      }
     }
   };
 

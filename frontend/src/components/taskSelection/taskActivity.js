@@ -370,7 +370,9 @@ function EditorDropdown({ project, taskId, bbox }: Object) {
       );
     }
     if (arr[0].value === 'JOSM') {
-      sendJosmCommands(project, {}, [taskId], [window.innerWidth, window.innerHeight], bbox);
+      sendJosmCommands(project, {}, [taskId], [window.innerWidth, window.innerHeight], bbox).catch(
+        (error) => console.error('Could not send JOSM commands', error),
+      );
     }
   };
 
