@@ -145,6 +145,8 @@ RUN apt-get update --quiet \
     apt-get install -y --quiet --no-install-recommends \
     "git" \
     && rm -rf /var/lib/apt/lists/*
+# Keep the build recipe alongside the lock inputs for CI cache validation.
+COPY scripts/docker/Dockerfile /_lock/scripts/docker/Dockerfile
 # Override entrypoint, as not possible in Github action
 ENTRYPOINT []
 CMD ["sleep", "infinity"]
