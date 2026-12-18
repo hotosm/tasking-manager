@@ -64,11 +64,18 @@ class ProjectPartnershipService:
         started_on: Optional[datetime.datetime],
         ended_on: Optional[datetime.datetime],
     ) -> int:
+        # Raises NotFound (PARTNER_NOT_FOUND) for an unknown partner
+        await Partner.get_by_id(partner_id, db)
+
         partnership = ProjectPartnership()
         partnership.project_id = project_id
         partnership.partner_id = partner_id
-        partnership.started_on = started_on
-        partnership.ended_on = ended_on
+        # The columns hold naive UTC. Convert offset-aware input the same way the
+        # model does when saving, so that the two dates can be compared.
+        partnership.started_on = partnership.convert_to_utc_naive(started_on)
+        partnership.ended_on = (
+            partnership.convert_to_utc_naive(ended_on) if ended_on else None
+        )
 
         if (
             partnership.ended_on is not None
@@ -77,8 +84,8 @@ class ProjectPartnershipService:
             raise BadRequest(
                 sub_code="INVALID_TIME_RANGE",
                 message="Partnership cannot end before it started.",
-                started_on=partnership.started_on,
-                ended_on=partnership.ended_on,
+                started_on=partnership.started_on.isoformat(),
+                ended_on=partnership.ended_on.isoformat(),
             )
 
         partnership_id = await partnership.create(db)
@@ -101,27 +108,36 @@ class ProjectPartnershipService:
         ended_on: Optional[datetime.datetime],
     ) -> ProjectPartnership:
         partnership_record = await ProjectPartnership.get_by_id(partnership_id, db)
-        partnership = ProjectPartnership(**partnership_record)
-        if partnership is None:
+        if partnership_record is None:
             raise NotFound(
                 sub_code="PARTNERSHIP_NOT_FOUND", partnership_id=partnership_id
             )
+        partnership = ProjectPartnership(**partnership_record)
 
-        if (started_on is not None or ended_on is not None) and (
-            started_on != partnership.started_on or ended_on != partnership.ended_on
-        ):
+        # The stored dates are naive UTC. Convert offset-aware input the same way
+        # the model does when saving, so that it can be compared with them.
+        if started_on is not None:
+            started_on = partnership.convert_to_utc_naive(started_on)
+        if ended_on is not None:
+            ended_on = partnership.convert_to_utc_naive(ended_on)
+        started_on_changed = (
+            started_on is not None and started_on != partnership.started_on
+        )
+        ended_on_changed = ended_on is not None and ended_on != partnership.ended_on
+
+        if started_on_changed or ended_on_changed:
             partnership_history = ProjectPartnershipHistory()
             partnership_history.partnership_id = partnership.id
             partnership_history.project_id = partnership.project_id
             partnership_history.partner_id = partnership.partner_id
             partnership_history.action = ProjectPartnerAction.UPDATE.value
 
-            if started_on is not None and started_on != partnership.started_on:
+            if started_on_changed:
                 partnership_history.started_on_old = partnership.started_on
                 partnership_history.started_on_new = started_on
                 partnership.started_on = started_on
 
-            if ended_on is not None and ended_on != partnership.ended_on:
+            if ended_on_changed:
                 partnership_history.ended_on_old = partnership.ended_on
                 partnership_history.ended_on_new = ended_on
                 partnership.ended_on = ended_on
@@ -133,8 +149,8 @@ class ProjectPartnershipService:
                 raise BadRequest(
                     sub_code="INVALID_TIME_RANGE",
                     message="Partnership cannot end before it started.",
-                    started_on=partnership.started_on,
-                    ended_on=partnership.ended_on,
+                    started_on=partnership.started_on.isoformat(),
+                    ended_on=partnership.ended_on.isoformat(),
                 )
 
             await partnership.save(db)
@@ -145,11 +161,11 @@ class ProjectPartnershipService:
     @staticmethod
     async def delete_partnership(partnership_id: int, db: Database):
         partnership_record = await ProjectPartnership.get_by_id(partnership_id, db)
-        partnership = ProjectPartnership(**partnership_record)
-        if partnership is None:
+        if partnership_record is None:
             raise NotFound(
                 sub_code="PARTNERSHIP_NOT_FOUND", partnership_id=partnership_id
             )
+        partnership = ProjectPartnership(**partnership_record)
 
         partnership_history = ProjectPartnershipHistory()
         partnership_history.partnership_id = partnership_id

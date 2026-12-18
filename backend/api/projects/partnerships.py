@@ -132,9 +132,13 @@ async def create_partnership(
         500:
             description: Internal Server Error
     """
-    request_data = await request.json()
-
-    partnership_dto = ProjectPartnershipDTO(**request_data)
+    try:
+        request_data = await request.json()
+        partnership_dto = ProjectPartnershipDTO(**request_data)
+    except Exception as e:
+        return JSONResponse(
+            content={"Error": str(e), "SubCode": "InvalidData"}, status_code=400
+        )
     is_not_manager_error = await check_if_manager(partnership_dto, user.id, db)
     if is_not_manager_error is not None:
         return is_not_manager_error
@@ -150,16 +154,14 @@ async def create_partnership(
             partnership_dto.started_on,
             partnership_dto.ended_on,
         )
-    return (
-        JSONResponse(
-            content={
-                "Success": "Partner {} assigned to project {}".format(
-                    partnership_dto.partner_id, partnership_dto.project_id
-                ),
-                "partnershipId": partnership_id,
-            },
-            status_code=201,
-        ),
+    return JSONResponse(
+        content={
+            "Success": "Partner {} assigned to project {}".format(
+                partnership_dto.partner_id, partnership_dto.project_id
+            ),
+            "partnershipId": partnership_id,
+        },
+        status_code=201,
     )
 
 
@@ -219,8 +221,13 @@ async def patch_partnership(
         500:
             description: Internal Server Error
     """
-    request_data = await request.json()
-    partnership_updates = ProjectPartnershipUpdateDTO(**request_data)
+    try:
+        request_data = await request.json()
+        partnership_updates = ProjectPartnershipUpdateDTO(**request_data)
+    except Exception as e:
+        return JSONResponse(
+            content={"Error": str(e), "SubCode": "InvalidData"}, status_code=400
+        )
     partnership_dto = await ProjectPartnershipService.get_partnership_as_dto(
         partnership_id, db
     )
@@ -236,17 +243,15 @@ async def patch_partnership(
             partnership_updates.started_on,
             partnership_updates.ended_on,
         )
-    return (
-        JSONResponse(
-            content={
-                "Success": "Updated time range. startedOn: {}, endedOn: {}".format(
-                    partnership.started_on, partnership.ended_on
-                ),
-                "startedOn": f"{partnership.started_on}",
-                "endedOn": f"{partnership.ended_on}",
-            },
-            status_code=200,
-        ),
+    return JSONResponse(
+        content={
+            "Success": "Updated time range. startedOn: {}, endedOn: {}".format(
+                partnership.started_on, partnership.ended_on
+            ),
+            "startedOn": f"{partnership.started_on}",
+            "endedOn": f"{partnership.ended_on}",
+        },
+        status_code=200,
     )
 
 
@@ -298,13 +303,11 @@ async def delete_partnership(
         return is_not_manager_error
     async with db.transaction():
         await ProjectPartnershipService.delete_partnership(partnership_id, db)
-    return (
-        JSONResponse(
-            content={
-                "Success": "Partnership ID {} deleted".format(partnership_id),
-            },
-            status_code=200,
-        ),
+    return JSONResponse(
+        content={
+            "Success": "Partnership ID {} deleted".format(partnership_id),
+        },
+        status_code=200,
     )
 
 
