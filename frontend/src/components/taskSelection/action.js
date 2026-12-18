@@ -16,6 +16,7 @@ import Portal from '../portal';
 import { SidebarIcon } from '../svgIcons';
 import { openEditor, getTaskGpxUrl, formatImageryUrl, formatJosmUrl } from '../../utils/openEditor';
 import { getTaskContributors } from '../../utils/getTaskContributors';
+import { getTaskNumberLabels } from '../../utils/tasksGeometry';
 import { TaskHistory } from './taskActivity';
 import { ChangesetCommentTags } from './changesetComment';
 import { useSetProjectPageTitleTag } from '../../hooks/UseMetaTags';
@@ -84,6 +85,7 @@ export function TaskMapAction({ project, tasks, activeTasks, getTasks, action, e
         : [],
     [activeTasks],
   );
+  const taskLabels = useMemo(() => getTaskNumberLabels(tasks, tasksIds), [tasks, tasksIds]);
   const [disabled, setDisable] = useState(false);
   const [taskComment, setTaskComment] = useState('');
   const [selectedStatus, setSelectedStatus] = useState();
@@ -260,6 +262,7 @@ export function TaskMapAction({ project, tasks, activeTasks, getTasks, action, e
                       imagery={formatImageryUrlCallback(project.imagery)}
                       sandboxId={project.database}
                       gpxUrl={getTaskGpxUrlCallback(project.projectId, tasksIds)}
+                      taskLabels={taskLabels}
                       projectId={project.projectId}
                       taskId={tasksIds[0]}
                       showOsmFeatures={showOsmFeatures}
@@ -275,6 +278,7 @@ export function TaskMapAction({ project, tasks, activeTasks, getTasks, action, e
                     presets={project.idPresets}
                     imagery={formatImageryUrlCallback(project.imagery)}
                     gpxUrl={getTaskGpxUrlCallback(project.projectId, tasksIds)}
+                    taskLabels={taskLabels}
                     extraIdParams={project.extraIdParams}
                   />
                 ) : (

@@ -30,6 +30,7 @@ export default function SandboxEditor({
   imagery,
   sandboxId,
   gpxUrl,
+  taskLabels,
   projectId,
   taskId,
   showOsmFeatures,
@@ -230,6 +231,11 @@ export default function SandboxEditor({
           id: f.id || `gpx-${i}`,
           __layerID__: 'gpx-features',
         })),
+        ...(gpxGeojson && taskLabels?.features ? taskLabels.features : []).map((f, i) => ({
+          ...f,
+          id: `task-label-${i}`,
+          __layerID__: 'task-labels',
+        })),
         ...(showOsmFeatures && osmFeatures?.features ? osmFeatures.features : []).map((f, i) => ({
           ...f,
           id:
@@ -246,7 +252,7 @@ export default function SandboxEditor({
         });
       }
     }
-  }, [isInitialized, iDContext, osmFeatures, gpxGeojson, showOsmFeatures]);
+  }, [isInitialized, iDContext, osmFeatures, gpxGeojson, showOsmFeatures, taskLabels]);
 
   useEffect(() => {
     if (!isInitialized || !iDContext) return;
