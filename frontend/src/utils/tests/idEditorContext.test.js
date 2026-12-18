@@ -1,4 +1,9 @@
-import { removeUnavailableImagerySources, setBackgroundHashParam } from '../idEditorContext';
+import {
+  applyProjectImageryDefaults,
+  dropOtherEditorSavedEdits,
+  removeUnavailableImagerySources,
+  setBackgroundHashParam,
+} from '../idEditorContext';
 
 describe('removeUnavailableImagerySources', () => {
   it('removes the unavailable Kontur imagery source', () => {
@@ -90,5 +95,120 @@ describe('setBackgroundHashParam', () => {
     setBackgroundHashParam('EsriWorldImagery');
     expect(hashParams().get('background')).toEqual('EsriWorldImagery');
     expect(hashParams().get('map')).toEqual('18.00/27.74/85.32');
+  });
+});
+
+describe('dropOtherEditorSavedEdits', () => {
+  const OWNER_KEY = 'tm-id-saved-edits-editor';
+  const createContext = (editorType, { locked = true } = {}) => {
+    const history = { lock: jest.fn(() => locked), clearSaved: jest.fn() };
+    return { __idEditorType: editorType, history: () => history, savedEdits: history };
+  };
+
+  beforeEach(() => localStorage.clear());
+
+  it('drops OSM edits saved before the owner key existed when the Sandbox editor opens', () => {
+    const context = createContext('sandbox');
+    dropOtherEditorSavedEdits(context);
+    expect(context.savedEdits.clearSaved).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem(OWNER_KEY)).toEqual('sandbox');
+  });
+
+  it('drops Sandbox edits when the OSM editor opens', () => {
+    localStorage.setItem(OWNER_KEY, 'sandbox');
+    const context = createContext('official');
+    dropOtherEditorSavedEdits(context);
+    expect(context.savedEdits.clearSaved).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem(OWNER_KEY)).toEqual('official');
+  });
+
+  it('keeps edits saved by the same editor', () => {
+    localStorage.setItem(OWNER_KEY, 'sandbox');
+    const sandbox = createContext('sandbox');
+    dropOtherEditorSavedEdits(sandbox);
+    expect(sandbox.savedEdits.clearSaved).not.toHaveBeenCalled();
+
+    localStorage.clear();
+    const official = createContext('official');
+    dropOtherEditorSavedEdits(official);
+    expect(official.savedEdits.clearSaved).not.toHaveBeenCalled();
+    expect(localStorage.getItem(OWNER_KEY)).toBeNull();
+  });
+
+  it('keeps the owner when iD has no lock, so the next session drops the edits', () => {
+    localStorage.setItem(OWNER_KEY, 'sandbox');
+    const unlocked = createContext('official', { locked: false });
+    dropOtherEditorSavedEdits(unlocked);
+    expect(unlocked.savedEdits.clearSaved).not.toHaveBeenCalled();
+    expect(localStorage.getItem(OWNER_KEY)).toEqual('sandbox');
+
+    const next = createContext('official');
+    dropOtherEditorSavedEdits(next);
+    expect(next.savedEdits.clearSaved).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem(OWNER_KEY)).toEqual('official');
+  });
+
+  it('does nothing for a context without an editor type', () => {
+    const context = createContext(undefined);
+    expect(() => dropOtherEditorSavedEdits(context)).not.toThrow();
+    expect(() => dropOtherEditorSavedEdits(null)).not.toThrow();
+    expect(context.savedEdits.clearSaved).not.toHaveBeenCalled();
+  });
+
+  it('does nothing when localStorage is unavailable', () => {
+    const getItem = jest.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('SecurityError');
+    });
+    const context = createContext('sandbox');
+    expect(() => dropOtherEditorSavedEdits(context)).not.toThrow();
+    expect(context.savedEdits.clearSaved).not.toHaveBeenCalled();
+    getItem.mockRestore();
+  });
+});
+
+describe('applyProjectImageryDefaults', () => {
+  const bing = { id: 'Bing' };
+  const createBackground = ({ hasBing = true } = {}) => ({
+    findSource: jest.fn((id) => (id === 'Bing' && hasBing ? bing : null)),
+    baseLayerSource: jest.fn(),
+    offset: jest.fn(),
+  });
+  // Built per test: CRA's jest config resets mock implementations between tests.
+  const createIdPackage = () => ({
+    geoMetersToOffset: jest.fn((meters) => meters.map((m) => m / 10)),
+  });
+
+  it('falls back to Bing and clears the offset when the project sets neither', () => {
+    const background = createBackground();
+    applyProjectImageryDefaults(background, createIdPackage(), undefined, undefined);
+    expect(background.baseLayerSource).toHaveBeenCalledWith(bing);
+    expect(background.offset).toHaveBeenCalledWith([0, 0]);
+  });
+
+  it('keeps the project imagery and applies its offset in metres', () => {
+    const background = createBackground();
+    const idPackage = createIdPackage();
+    applyProjectImageryDefaults(background, idPackage, 'EsriWorldImagery', 'offset=10,-10');
+    expect(background.baseLayerSource).not.toHaveBeenCalled();
+    expect(idPackage.geoMetersToOffset).toHaveBeenCalledWith([10, -10]);
+    expect(background.offset).toHaveBeenCalledWith([1, -1]);
+  });
+
+  it('leaves the offset alone when extraIdParams has no offset', () => {
+    const background = createBackground();
+    applyProjectImageryDefaults(
+      background,
+      createIdPackage(),
+      'EsriWorldImagery',
+      'photo_overlay=x',
+    );
+    expect(background.offset).not.toHaveBeenCalled();
+  });
+
+  it('stops when Bing is not available yet', () => {
+    const background = createBackground({ hasBing: false });
+    applyProjectImageryDefaults(background, createIdPackage(), undefined, 'offset=10,-10');
+    expect(background.baseLayerSource).not.toHaveBeenCalled();
+    expect(background.offset).not.toHaveBeenCalled();
   });
 });

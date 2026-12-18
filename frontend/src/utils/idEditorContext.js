@@ -19,34 +19,14 @@ export function removeUnavailableImagerySources(background) {
   backgroundsWithFilteredImagery.add(background);
 }
 
-// Both @openstreetmap/id and @osm-sandbox/sandbox-id have no real ESM/CJS
-// exports — each only assigns itself to window.iD as a side effect on
-// import, and whichever loaded last wins that global for the rest of the
-// session. Call this at module scope, immediately after importing a
-// package's own module, so it captures that package's own reference before
-// the other one can overwrite the global.
+// @openstreetmap/id exposes itself through window.iD as an import side effect.
+// Capture that reference at module scope after importing the package.
 export function captureIdEditorPackage() {
   return window.iD;
 }
 
-// The OSM iD editor and the Sandbox editor keep their iD context on the redux
-// store rather than recreating it on every mount — iD works better warm, and
-// reopening the same task shouldn't need a page reload to see recently-saved
-// edits. But the two editors can't share a context: they're built by different
-// iD forks, so a context from the other editor is missing methods it never
-// calls (e.g. Sandbox's own `.license()`). Each context is tagged with who
-// built it.
-//
-// This resolves the context for a mounting editor:
-//  - same type as the stored context  → reuse it (stays warm, no reload)
-//  - no stored context yet (fresh page load) → build a new tagged one
-//  - a DIFFERENT type is stored (a cross-editor switch within a live SPA
-//    session) → force a full page reload and return null. Initializing a
-//    fresh fork into the container mid-SPA-transition is unreliable (the
-//    task's own features sometimes never load until a manual reload), whereas
-//    a full reload lands back on the same task+editor via the URL and
-//    initializes cleanly — the one path that always works. On that reload the
-//    store is empty, so we take the "build a new one" branch, not this one.
+// OSM and Sandbox keep separate iD contexts, reused warm when the type matches.
+// A cross-editor switch reloads the page: mid-SPA init leaves task features unloaded.
 export function resolveIdEditorContext(existingContext, editorType, buildContext) {
   if (existingContext) {
     if (existingContext.__idEditorType === editorType) {
@@ -58,6 +38,44 @@ export function resolveIdEditorContext(existingContext, editorType, buildContext
   const context = buildContext();
   context.__idEditorType = editorType;
   return context;
+}
+
+const SAVED_EDITS_OWNER_KEY = 'tm-id-saved-edits-editor';
+
+// Both editors share iD's saved-edits storage, so one could restore the other's edits
+// (e.g. upload sandbox data to OSM). Call after init(): drops the other editor's edits.
+export function dropOtherEditorSavedEdits(context) {
+  const editorType = context?.__idEditorType;
+  if (!editorType) return;
+  let owner;
+  try {
+    // Unset means edits saved before this key existed: only the OSM editor used this storage.
+    owner = window.localStorage.getItem(SAVED_EDITS_OWNER_KEY) || 'official';
+  } catch {
+    // Without localStorage iD keeps saved edits in memory only, so nothing carries across.
+    return;
+  }
+  // clearSaved() is a no-op without iD's lock; keep the owner so the next session retries.
+  if (owner === editorType || !context.history().lock()) return;
+  context.history().clearSaved();
+  window.localStorage.setItem(SAVED_EDITS_OWNER_KEY, editorType);
+}
+
+// Shared by both editors: Bing when the project sets no imagery, so a previous
+// project's can't persist, and the `offset` from extraIdParams, else no offset.
+export function applyProjectImageryDefaults(background, idPackage, imagery, extraIdParams) {
+  if (!imagery) {
+    const bing = background.findSource('Bing');
+    if (!bing) return;
+    background.baseLayerSource(bing);
+  }
+  if (!extraIdParams) {
+    background.offset([0, 0]);
+    return;
+  }
+  const offsetStr = new URLSearchParams(extraIdParams).get('offset'); // "10,-10" metres
+  if (!offsetStr) return;
+  background.offset(idPackage.geoMetersToOffset(offsetStr.split(',').map(Number)));
 }
 
 // iD picks its background once, during init(), from the hash `background=`
