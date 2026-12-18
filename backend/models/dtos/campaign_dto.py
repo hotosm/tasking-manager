@@ -34,7 +34,7 @@ class CampaignDTO(BaseModel):
     logo: Optional[str] = None
     url: Optional[str] = None
     description: Optional[str] = None
-    organisations: List[OrganisationDTO] = Field(default=None, alias="organisations")
+    organisations: Optional[List[OrganisationDTO]] = None
 
     class Config:
         populate_by_name = True
@@ -57,6 +57,14 @@ class CampaignOrganisationDTO(BaseModel):
 class ListCampaignDTO(BaseModel):
     id: Optional[int] = None
     name: Optional[str] = None
+
+
+class ProjectCampaignDTO(BaseModel):
+    """A campaign as listed in a project, with its Organised Editing wiki page"""
+
+    id: Optional[int] = None
+    name: Optional[str] = None
+    url: Optional[str] = None
 
 
 class CampaignListDTO(BaseModel):
