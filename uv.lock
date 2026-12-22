@@ -1,5 +1,5 @@
 version = 1
-requires-python = ">=3.10, <=3.11"
+requires-python = ">=3.10, <3.12"
 resolution-markers = [
     "python_full_version < '3.11'",
     "python_full_version >= '3.11'",
@@ -170,11 +170,11 @@ wheels = [
 
 [[package]]
 name = "certifi"
-version = "2025.4.26"
+version = "2026.11.20"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/e8/9e/c05b3920a3b7d20d3d3310465f50348e5b3694f4f88c6daf736eef3024c4/certifi-2025.4.26.tar.gz", hash = "sha256:0a816057ea3cdefcef70270d2c515e4506bbc954f417fa5ade2021213bb8f0c6", size = 160705 }
+sdist = { url = "https://files.pythonhosted.org/packages/51/33/4cd27639502f010084bcef7a2036391dd637439901341ce1a530f36f6e51/certifi-2026.11.20.tar.gz", hash = "sha256:af1cb240a8133f105aa52684a3a3258339d7f2fd0bd4e2812698ff5cf5588c4e", size = 128901 }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/4a/7e/3db2bd1b1f9e95f7cddca6d6e75e2f2bd9f51b1246e546d88addca0106bd/certifi-2025.4.26-py3-none-any.whl", hash = "sha256:30350364dfe371162649852c63336a15c70c6510c2ad5015b21c2345311805f3", size = 159618 },
+    { url = "https://files.pythonhosted.org/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl", hash = "sha256:7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f", size = 127913 },
 ]
 
 [[package]]
@@ -766,14 +766,14 @@ wheels = [
 
 [[package]]
 name = "pg-nearest-city"
-version = "2.0.0"
+version = "3.0.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "psycopg" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/aa/43/e01d67392300de0650a305b553f6cb2bb842fb89996d214a4709d982e704/pg_nearest_city-2.0.0.tar.gz", hash = "sha256:43b9a729ab1e230073734f2034d151593ae3aa075128852fd33755c2f01999f8", size = 6619548 }
+sdist = { url = "https://files.pythonhosted.org/packages/7f/7e/55f48d63d6b3acffaf7a14e178a769839429f8e80a05b5d2dccbceb2b339/pg_nearest_city-3.0.1.tar.gz", hash = "sha256:c9f7d1cddec349d6a036731b24df124c2fae5876904c30b84b7a965361d3fd7d", size = 8177325 }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c4/84/88f907e44be18048d77080ed1a67fb678edcf24fe93cefa094bd2cce974e/pg_nearest_city-2.0.0-py3-none-any.whl", hash = "sha256:51df615e5ffe080e0fce2ec2b251b852e9e08855852c2e29796a65aa0346b21a", size = 6549112 },
+    { url = "https://files.pythonhosted.org/packages/2c/42/45c44e360c9f1a2dc509aff8e6cade2502bbe86b8021e646424c506fcb26/pg_nearest_city-3.0.1-py3-none-any.whl", hash = "sha256:0afb960eafd1d83f6908aac9e5bf7079638b022bad364b9d29f1004f8e18e059", size = 8022179 },
 ]
 
 [[package]]
@@ -1295,7 +1295,7 @@ requires-dist = [
     { name = "numpy", specifier = "==1.26.4" },
     { name = "oauthlib", specifier = "==3.2.2" },
     { name = "pandas", specifier = "==2.2.2" },
-    { name = "pg-nearest-city", specifier = ">=2.0.0" },
+    { name = "pg-nearest-city", specifier = ">=3.0.1" },
     { name = "pydantic", specifier = "==2.5.3" },
     { name = "pydantic-settings", specifier = "==2.1.0" },
     { name = "pyinstrument", specifier = "==4.6.2" },
