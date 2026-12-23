@@ -80,9 +80,25 @@ export default defineMessages({
     id: 'management.partners.stats.mapswipe.contributions.empty',
     defaultMessage: 'No swipes',
   },
-  contributionsGridTooltip: {
-    id: 'management.partners.stats.mapswipe.contributions.tooltip',
-    defaultMessage: 'swipes',
+  swipesGridTooltip: {
+    id: 'management.partners.stats.mapswipe.contributions.swipes.tooltip',
+    defaultMessage: '{count, plural, one {# swipe} other {# swipes}} on {date}',
+  },
+  contributionsGridSwipesOption: {
+    id: 'management.partners.stats.mapswipe.contributions.options.swipes',
+    defaultMessage: 'Swipes',
+  },
+  contributionsGridContributorsOption: {
+    id: 'management.partners.stats.mapswipe.contributions.options.contributors',
+    defaultMessage: 'Contributors',
+  },
+  contributorsGridEmpty: {
+    id: 'management.partners.stats.mapswipe.contributions.contributors.empty',
+    defaultMessage: 'No contributors',
+  },
+  contributorsGridTooltip: {
+    id: 'management.partners.stats.mapswipe.contributions.contributors.tooltip',
+    defaultMessage: '{count, plural, one {# contributor} other {# contributors}} on {date}',
   },
   contributionsHeatmap: {
     id: 'management.partners.stats.mapswipe.contributions.heatmap',

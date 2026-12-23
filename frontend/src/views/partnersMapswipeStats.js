@@ -12,7 +12,10 @@ import {
 } from '../components/partnerMapswipeStats/overview';
 import { DateFilter } from '../components/partnerMapswipeStats/dateFilter';
 import { GroupMembers } from '../components/partnerMapswipeStats/groupMembers';
-import { ContributionsGrid } from '../components/partnerMapswipeStats/contributionsGrid';
+import {
+  ContributionsGrid,
+  OPTION_SWIPES,
+} from '../components/partnerMapswipeStats/contributionsGrid';
 import { ContributionsHeatmap } from '../components/partnerMapswipeStats/contributionsHeatmap';
 import { TimeSpentContributing } from '../components/partnerMapswipeStats/timeSpentContributing';
 import { TimeSpentContributingByDay } from '../components/partnerMapswipeStats/timeSpentContributingByDay';
@@ -62,6 +65,7 @@ const InfoBanner = () => {
 export const PartnersMapswipeStats = () => {
   const { id: partnerPermalink } = useParams();
   const [filters, setFilters] = useState({}); // state for date filter
+  const [gridMetricType, setGridMetricType] = useState(OPTION_SWIPES);
   const { isLoading, isError, data, isRefetching } = useQuery({
     queryKey: [
       'partners-mapswipe-filtered-statistics',
@@ -123,6 +127,9 @@ export const PartnersMapswipeStats = () => {
                 startDate={filters?.fromDate}
                 endDate={filters?.toDate}
                 contributionsByDate={data?.contributionsByDate}
+                contributorsByDate={data?.contributorsByDate}
+                metricType={gridMetricType}
+                onMetricTypeChange={setGridMetricType}
               />
             </div>
 
