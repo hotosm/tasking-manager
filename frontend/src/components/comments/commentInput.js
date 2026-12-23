@@ -1,3 +1,4 @@
+import { marked } from 'marked';
 import { useRef, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import MDEditor from '@uiw/react-md-editor';
@@ -20,6 +21,41 @@ import { CurrentUserAvatar } from '../user/avatar';
 import * as safeStorage from '../../utils/safe_storage';
 
 const maxFileSize = 1 * 1024 * 1024; // 1MB
+
+const exitEmptyList = (event) => {
+  const field = event.target;
+  if (
+    event.key !== 'Enter' ||
+    event.defaultPrevented ||
+    event.nativeEvent.isComposing ||
+    event.shiftKey ||
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    field.tagName !== 'TEXTAREA' ||
+    field.selectionStart !== field.selectionEnd
+  )
+    return;
+  const cursor = field.selectionStart;
+  const start = field.value.lastIndexOf('\n', cursor - 1) + 1;
+  const nextNewline = field.value.indexOf('\n', cursor);
+  const end = nextNewline === -1 ? field.value.length : nextNewline;
+  if (cursor !== end || !/^[ \t]*(?:[-+*]|\d+[.)])[ \t]+$/.test(field.value.slice(start, end)))
+    return;
+  // Only intercept actual empty list items, not code or HTML.
+  const tokens = marked.lexer(field.value.slice(0, cursor));
+  const lastToken = tokens[tokens.length - 1];
+  const lastItem = lastToken?.type === 'list' ? lastToken.items[lastToken.items.length - 1] : null;
+  if (
+    !lastItem ||
+    lastItem.text.trim() ||
+    lastItem.raw.trim() !== field.value.slice(start, end).trim()
+  )
+    return;
+  // Leave Enter's default edit to the browser for input and undo.
+  event.stopPropagation();
+  field.setSelectionRange(start, end);
+};
 
 function CommentInputField({
   sessionkey,
@@ -254,7 +290,7 @@ function CommentInputField({
           </div>
         )}
 
-        <div className={`${isShowPreview ? 'dn' : ''}`}>
+        <div className={`${isShowPreview ? 'dn' : ''}`} onKeyDownCapture={exitEmptyList}>
           <MDEditor
             ref={textareaRef}
             preview={'edit'}
