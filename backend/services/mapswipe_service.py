@@ -9,6 +9,7 @@ from backend.models.dtos.partner_stats_dto import (
     ContributionsByDateDTO,
     ContributionsByProjectTypeDTO,
     ContributionTimeByDateDTO,
+    ContributorsByDateDTO,
     FilteredPartnerStatsDTO,
     GeoContributionsDTO,
     GeojsonDTO,
@@ -218,6 +219,11 @@ class MapswipeService:
                 totalSwipes
                 __typename
               }
+              contributorsByDate {
+                taskDate
+                totalContributors
+                __typename
+              }
               swipeByOrganizationName {
                 totalSwipes
                 organizationName
@@ -362,6 +368,14 @@ class MapswipeService:
             contributions_by_date.total_contributions = by_date["totalSwipes"]
             dates.append(contributions_by_date)
         filtered_stats_dto.contributions_by_date = dates
+
+        dates = []
+        for by_date in filtered_stats["contributorsByDate"]:
+            contributors_by_date = ContributorsByDateDTO()
+            contributors_by_date.task_date = by_date["taskDate"]
+            contributors_by_date.total_contributors = by_date["totalContributors"]
+            dates.append(contributors_by_date)
+        filtered_stats_dto.contributors_by_date = dates
 
         dates = []
         for by_date in filtered_stats["swipeTimeByDate"]:
