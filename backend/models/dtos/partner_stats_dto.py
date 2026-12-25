@@ -60,6 +60,11 @@ class ContributionsByDateDTO(BaseModel):
     total_contributions: int = Field(None, alias="totalcontributions")
 
 
+class ContributorsByDateDTO(BaseModel):
+    task_date: str = Field(None, alias="taskDate")
+    total_contributors: int = Field(None, alias="totalContributors")
+
+
 class ContributionTimeByDateDTO(BaseModel):
     date: str = Field(None, alias="date")
     total_contribution_time: int = Field(None, alias="totalcontributionTime")
@@ -160,6 +165,9 @@ class FilteredPartnerStatsDTO(BaseModel):
     )
     contributions_by_date: List[ContributionsByDateDTO] = Field(
         [], alias="contributionsByDate"
+    )
+    contributors_by_date: List[ContributorsByDateDTO] = Field(
+        [], alias="contributorsByDate"
     )
     contributions_by_organization_name: List[OrganizationContributionsDTO] = Field(
         [], alias="contributionsByorganizationName"
