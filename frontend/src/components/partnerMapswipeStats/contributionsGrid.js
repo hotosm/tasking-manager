@@ -133,10 +133,9 @@ export const ContributionsGrid = ({
           startDate={dayBeforeStart}
           endDate={lastDayOfYear}
           values={gridData}
-          classForValue={(value) => {
-            if (!value || !value.count) return DEFAULT_CELL_COLOR;
-            return getGridCellFillStyle(value.count, maxValue);
-          }}
+          classForValue={(value) => 
+            !value?.count ? DEFAULT_CELL_COLOR : getGridCellFillStyle(value.count, maxValue)
+          }
           showWeekdayLabels={true}
           tooltipDataAttrs={(value) => ({
             'data-tooltip-float': true,
