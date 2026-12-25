@@ -133,7 +133,7 @@ export const ContributionsGrid = ({
           startDate={dayBeforeStart}
           endDate={lastDayOfYear}
           values={gridData}
-          classForValue={(value) => 
+          classForValue={(value) =>
             !value?.count ? DEFAULT_CELL_COLOR : getGridCellFillStyle(value.count, maxValue)
           }
           showWeekdayLabels={true}
