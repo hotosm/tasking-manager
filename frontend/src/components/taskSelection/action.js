@@ -15,6 +15,7 @@ import { Button } from '../button';
 import Portal from '../portal';
 import { SidebarIcon } from '../svgIcons';
 import { openEditor, getTaskGpxUrl, formatImageryUrl, formatJosmUrl } from '../../utils/openEditor';
+import { getChangesetCommentForAction } from '../../utils/defaultChangesetComment';
 import { getTaskContributors } from '../../utils/getTaskContributors';
 import { TaskHistory } from './taskActivity';
 import { ChangesetCommentTags } from './changesetComment';
@@ -103,6 +104,7 @@ export function TaskMapAction({ project, tasks, activeTasks, getTasks, action, e
   const [showOsmFeatures, setShowOsmFeatures] = useState(false);
   const [osmLayerOpacity, setOsmLayerOpacity] = useState(1);
 
+  const changesetComment = getChangesetCommentForAction(project.changesetComment, action);
   const activeTask = activeTasks?.[0];
   const timer = new Date(activeTask.lastUpdated);
   timer.setSeconds(timer.getSeconds() + activeTask.autoUnlockSeconds);
@@ -169,7 +171,7 @@ export function TaskMapAction({ project, tasks, activeTasks, getTasks, action, e
       }
       const url = openEditor(
         editorToUse[0],
-        project,
+        { ...project, changesetComment },
         tasks,
         tasksIds,
         [window.innerWidth, window.innerHeight],
@@ -182,7 +184,16 @@ export function TaskMapAction({ project, tasks, activeTasks, getTasks, action, e
         navigate(`./?editor=${editorToUse[0]}`);
       }
     }
-  }, [editor, project, userDetails.defaultEditor, action, tasks, tasksIds, navigate]);
+  }, [
+    editor,
+    project,
+    changesetComment,
+    userDetails.defaultEditor,
+    action,
+    tasks,
+    tasksIds,
+    navigate,
+  ]);
 
   useEffect(() => {
     if (location.state?.directedFrom) {
@@ -205,7 +216,7 @@ export function TaskMapAction({ project, tasks, activeTasks, getTasks, action, e
       setActiveEditor(arr[0].value);
       const url = openEditor(
         arr[0].value,
-        project,
+        { ...project, changesetComment },
         tasks,
         tasksIds,
         [window.innerWidth, window.innerHeight],
@@ -255,7 +266,7 @@ export function TaskMapAction({ project, tasks, activeTasks, getTasks, action, e
                   editor === 'ID' ? (
                     <SandboxEditor
                       setDisable={setDisable}
-                      comment={project.changesetComment}
+                      comment={changesetComment}
                       presets={project.idPresets}
                       imagery={formatImageryUrlCallback(project.imagery)}
                       sandboxId={project.database}
@@ -271,7 +282,7 @@ export function TaskMapAction({ project, tasks, activeTasks, getTasks, action, e
                 ) : editor === 'ID' ? (
                   <Editor
                     setDisable={setDisable}
-                    comment={project.changesetComment}
+                    comment={changesetComment}
                     presets={project.idPresets}
                     imagery={formatImageryUrlCallback(project.imagery)}
                     gpxUrl={getTaskGpxUrlCallback(project.projectId, tasksIds)}
@@ -280,7 +291,7 @@ export function TaskMapAction({ project, tasks, activeTasks, getTasks, action, e
                 ) : (
                   <RapidEditor
                     setDisable={setDisable}
-                    comment={project.changesetComment}
+                    comment={changesetComment}
                     presets={project.idPresets}
                     imagery={formatImageryUrlCallback(project.imagery)}
                     gpxUrl={getTaskGpxUrlCallback(project.projectId, tasksIds)}
@@ -486,7 +497,7 @@ export function TaskMapAction({ project, tasks, activeTasks, getTasks, action, e
                       <ProjectInstructions
                         instructions={project.projectInfo && project.projectInfo.instructions}
                       />
-                      <ChangesetCommentTags tags={project.changesetComment} />
+                      <ChangesetCommentTags tags={changesetComment} />
                     </>
                   )}
                   {activeSection === 'history' && (

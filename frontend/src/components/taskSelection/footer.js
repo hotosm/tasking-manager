@@ -8,6 +8,7 @@ import PropTypes from 'prop-types';
 import messages from './messages';
 import { getEditors } from '../../utils/editorsList';
 import { openEditor, formatJosmUrl } from '../../utils/openEditor';
+import { getChangesetCommentForAction } from '../../utils/defaultChangesetComment';
 import { useFetchLockedTasks } from '../../hooks/UseLockedTasks';
 import { pushToLocalJSONAPI, fetchLocalJSONAPI } from '../../network/genericJSONRequest';
 import { Dropdown } from '../dropdown';
@@ -35,10 +36,18 @@ const TaskSelectionFooter = ({
   const dispatch = useDispatch();
   const fetchLockedTasks = useFetchLockedTasks();
 
+  const getProjectForEditor = (endpoint) => ({
+    ...project,
+    changesetComment: getChangesetCommentForAction(
+      project.changesetComment,
+      endpoint === 'validate' ? 'VALIDATION' : 'MAPPING',
+    ),
+  });
+
   const lockSuccess = (status, endpoint, windowObjectReference) => {
     const urlParams = openEditor(
       editor,
-      project,
+      getProjectForEditor(endpoint),
       tasks,
       selectedTasks,
       [window.innerWidth, window.innerHeight],
@@ -123,16 +132,16 @@ const TaskSelectionFooter = ({
         .catch((e) => lockFailed(windowObjectReference, e.message));
     }
     if (['resumeMapping', 'resumeValidation'].includes(taskAction)) {
+      const endpoint = taskAction === 'resumeMapping' ? 'map' : 'validate';
       const urlParams = openEditor(
         editor,
-        project,
+        getProjectForEditor(endpoint),
         tasks,
         selectedTasks,
         [window.innerWidth, window.innerHeight],
         windowObjectReference,
         locale,
       );
-      const endpoint = taskAction === 'resumeMapping' ? 'map' : 'validate';
       navigate(`/projects/${project.projectId}/${endpoint}/${urlParams}`);
     }
   };
