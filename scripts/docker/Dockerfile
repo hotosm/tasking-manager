@@ -1,5 +1,5 @@
 ARG DEBIAN_IMG_TAG=slim-bookworm
-ARG PYTHON_IMG_TAG=3.10
+ARG PYTHON_IMG_TAG=3.11
 ARG UV_IMG_TAG=0.5.2
 FROM ghcr.io/astral-sh/uv:${UV_IMG_TAG} AS uv
 
@@ -25,6 +25,7 @@ ENV TZ=UTC
 RUN useradd --uid 9000 --create-home --home /home/appuser --shell /bin/false appuser
 
 RUN apt-get update && \
+    DEBIAN_FRONTEND=noninteractive apt-get -q upgrade -y && \
     DEBIAN_FRONTEND=noninteractive \
     apt-get -q install --no-install-recommends -y \
     build-essential \
@@ -47,7 +48,7 @@ ENV LANG=en_US.UTF-8 \
     UV_COMPILE_BYTECODE=1 \
     UV_PYTHON_DOWNLOADS=never \
     UV_NO_CACHE=1 \
-    UV_PYTHON="python$PYTHON_IMG_TAG" \
+    UV_PYTHON="/usr/local/bin/python$PYTHON_IMG_TAG" \
     UV_PROJECT_ENVIRONMENT=/opt/python
 STOPSIGNAL SIGINT
 
