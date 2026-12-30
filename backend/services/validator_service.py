@@ -21,7 +21,7 @@ from backend.models.dtos.validator_dto import (
     UnlockAfterValidationDTO,
 )
 from backend.models.postgis.project_info import ProjectInfo
-from backend.models.postgis.statuses import ValidatingNotAllowed
+from backend.models.postgis.statuses import TaskAssignmentStage, ValidatingNotAllowed
 from backend.models.postgis.task import (
     Task,
     TaskHistory,
@@ -34,6 +34,7 @@ from backend.services.mapping_service import MappingService
 from backend.services.messaging.message_service import MessageService
 from backend.services.project_service import ProjectAdminService, ProjectService
 from backend.services.stats_service import StatsService
+from backend.services.task_assignment_service import TaskAssignmentService
 from backend.services.users.user_service import UserService
 
 
@@ -55,6 +56,7 @@ class ValidatorService:
         """
         # Loop supplied tasks to check they can all be locked for validation
         tasks_to_lock = []
+        newly_locked_ids = []
         for task_id in validation_dto.task_ids:
             task = await Task.get(task_id, validation_dto.project_id, db)
 
@@ -84,8 +86,21 @@ class ValidatorService:
                         "CannotValidateMappedTask-"
                         + "Tasks cannot be validated by the same user who marked task as mapped or badimagery"
                     )
+                newly_locked_ids.append(task_id)
 
             tasks_to_lock.append(task)
+
+        reserved_task_ids = await TaskAssignmentService.get_tasks_reserved_for_others(
+            validation_dto.project_id,
+            newly_locked_ids,
+            validation_dto.user_id,
+            TaskAssignmentStage.VALIDATION,
+            db,
+        )
+        if reserved_task_ids:
+            raise ValidatorServiceError(
+                f"TaskAssignedToOther- Task {reserved_task_ids[0]} is assigned to another user or team"
+            )
 
         (
             user_can_validate,
