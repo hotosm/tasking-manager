@@ -150,7 +150,7 @@ immediate response by HOT, you can evoke the **HOT Policy and Code of
 Conduct Complaint Handling Process**. This process was adopted by HOT
 Voting Members in 2016 to provide a more formal means of enforcement
 for our community standards. You start it by emailing
-[complaints@hotosm.org](mailto:compaints@hotosm.org) with a
+[complaints@hotosm.org](mailto:complaints@hotosm.org) with a
 description of your complaint, your name, and the name of the
 offending party. All complaints will be considered confidential. The
 full process is described

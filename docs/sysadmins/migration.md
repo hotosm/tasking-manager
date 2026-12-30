@@ -62,7 +62,7 @@ Depending on the size of your database this might take a good while.
 ## Migration from version 2 to version 3
 
 Migrating from TM2 consists of two main parts: 1) installing the
-lastest Tasking Manager application and setting up its unpopulated
+latest Tasking Manager application and setting up its unpopulated
 database and 2) migrating the data from the original TM2 database to
 the new Tasking Manager database.
 

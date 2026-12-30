@@ -15,7 +15,7 @@ a user’s credentials or data.
 For any production frontends running that want direct access to the TM API in-browser,
 we can also allow them by adding to our whitelist for which the admins can be contacted
 and the origin can be whitelisted. Please feel free to contact the system admin via the support section
-if any whitelisting necesssary.
+if any whitelisting necessary.
 
 ---
 

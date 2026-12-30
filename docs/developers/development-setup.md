@@ -78,7 +78,7 @@ The easiest option to get started with all components may be using Docker.
 
 ### Running Tasking Manager
 
-Once you have the docker engine running, Quickly generate an environment file from an existing `example.env`.
+Once you have the docker engine running, quickly generate an environment file from an existing `example.env`.
 ```bash
 cp example.env tasking-manager.env
 ```
@@ -94,7 +94,7 @@ Tasking Manager should be available from:
 
 #### (Optional) Changing the dev port or dotenv file
 
-You change the default port from `3000` to any other port.
+You can change the default port from `3000` to any other port.
 
 However, you must change your OAuth redirect URL to reflect this,
 in addition to any variables including a port, e.g. TM_APP_BASE_URL.
@@ -117,7 +117,7 @@ cp docker-compose.override.sample.yml docker-compose.override.yml
 
 ### External or Self Hosted Database
 
-If you want to use your local postgresql server or some other exter database service.
+If you want to use your local postgresql server or some other external database service.
 Find these sets of environment variables in `tasking-manager.env`
 ```bash
 POSTGRES_DB=tasking-manager
@@ -126,20 +126,20 @@ POSTGRES_PASSWORD=tm
 POSTGRES_ENDPOINT=<replace-with-your-database-endpoint>
 POSTGRES_PORT=5432
 ```
-> **_NOTE:_**  If database server is self managed on your local machine, Use your machine's ip address. Also make sure it can be reachable from `tm-backend` container.
+> **_NOTE:_**  If database server is self managed on your local machine, use your machine's ip address. Also make sure it can be reachable from `tm-backend` container.
 
-Once Updated, recreate containers with
+Once updated, recreate containers with
 ```
 docker compose --env-file tasking-manager.env up -d
 ```
 
 ### Frontend Only Deployment
-If you are looking to deploy only Frontend service with docker, You will need to make sure the following env vars are corrent in `tasking-manager.env`
+If you are looking to deploy only Frontend service with docker, you will need to make sure the following env vars are correct in `tasking-manager.env`
 
 ```
 TM_APP_API_URL=http://127.0.0.1:5000
 ```
-This refers to the backend service that you are going to consume, If you don't have a Tasking Manager backend instance you can use the staging server hosted by hotosm.
+This refers to the backend service that you are going to consume. If you don't have a Tasking Manager backend instance you can use the staging server hosted by hotosm.
 ```
 TM_APP_API_URL=https://tasking-manager-staging-api.hotosm.org
 ```
@@ -320,7 +320,7 @@ We use
 [Flask-Migrate](https://flask-migrate.readthedocs.io/en/latest/) to
 create the database from the migrations directory. Check the
 instructions on how to setup a PostGIS database with
-[docker](#creating-a-local-postgis-database-with-docker) or on your
+[docker](#docker) or on your
 [local system](#creating-a-local-postgis-database-without-docker). Then you can execute the following
 command to apply the migrations:
 

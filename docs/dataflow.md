@@ -16,7 +16,7 @@ Interest (AOI) as a polygon, and a description and instructions. Then
 the AOI is split into tasks.
 
 Then when the project is announced, mappers select a task, and map the
-desired features for the project. Once the complete a task, it's
+desired features for the project. Once they complete a task, it's
 marked as mapped, and then the mapper can select another task, and so
 on.
 
@@ -31,12 +31,12 @@ link.
 
 ## Component
 
-The Tasking Manager has multiple components. WHat the user sees is the
+The Tasking Manager has multiple components. What the user sees is the
 REACT based frontend in their browser.
 <a href="https://raw.githubusercontent.com/hotosm/tasking-manager/develop/docs/images/component.png">
 ![Component](images/component.png){ width=40%,height:30px }</a>
 
-The backend for the Tasking Mamnager is written using Flask, which is
+The backend for the Tasking Manager is written using Flask, which is
 in python. This supplies the REST API, which the frontend uses. This
 API is also open to other projects.
 
@@ -45,8 +45,8 @@ database.
 
 ## Conceptual
 
-The Tasking Manager uses other projects for some of it's data needs of
-the backend. This includes Oshome for mapping statistics, the HOT raw
+The Tasking Manager uses other projects for some of its data needs of
+the backend. This includes ohsome for mapping statistics, the HOT raw
 data API for data extracts, and OpenStreetMap of course.
 
 <a href="https://raw.githubusercontent.com/hotosm/tasking-manager/develop/docs/images/conceptual.png">
@@ -55,10 +55,10 @@ data API for data extracts, and OpenStreetMap of course.
 # Information Flow
 
 This diagram shows the other projects that the Tasking Manager
-exchanges informstion with. OpenStreetNap(OSM) of course supplies
+exchanges information with. OpenStreetMap (OSM) of course supplies
 data, and data from Tasking Manager projects goes into
 OSM. OpenAerialMap may be used as a source of imagery. Also projects
-may be transfered thh the Field Mapping Tasking Manager(FMTM).
+may be transferred to the Field Mapping Tasking Manager(FMTM).
 
 <a href="https://raw.githubusercontent.com/hotosm/tasking-manager/develop/docs/images/information_flow.png">
 ![Information Flow](images/information_flow.png){ width=30%,height:30px }</a>
