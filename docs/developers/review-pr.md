@@ -29,7 +29,7 @@ you are good to go with the next step.
 
 2 . Review code
 
-Check on the code a using this criterias:
+Check on the code a using this criteria:
 
 * Is the code of a good quality?
 * Are there any typos included?
