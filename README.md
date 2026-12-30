@@ -96,7 +96,6 @@ Status | Feature | Release
 
 ## Developers
 
-* [Understand the code](./docs/developers/understanding-the-code.md)
 * [Setup the TM for development](./docs/developers/development-setup.md)
 * [Learn about versions and releases](./docs/developers/versions-and-releases.md)
 * Help us and submit [pull requests](https://github.com/hotosm/tasking-manager/pulls)
