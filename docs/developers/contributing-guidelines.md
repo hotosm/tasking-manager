@@ -12,8 +12,7 @@ community development on the project. Their role as leaders on the
 project and in the development community has greatly benefitted the
 Tasking Manager development and sustainability of the project.
 Previously [Kathmandu Living Labs](https://kathmandulivinglabs.org/)
-has been maintained the Tasking Manager.
-
+maintained the Tasking Manager.
 All of the development is going to happen in the [project
 repository](https://github.com/hotosm/tasking-manager) and everything
 we work on shall be related to and documented in issues of the related
@@ -118,7 +117,7 @@ include the changes in your commit.
   eventually risen by [Flake8](http://flake8.pycqa.org/en/latest/):
   `flake8 manage.py backend tests migrations` or `uv run flake8`
 * Prepare for translations: In case you have introduced new strings on
-  the frontend, the translation source file must be updated this can
+  the frontend, the translation source file must be updated. This can
   be done via `make refresh-translatables` or `yarn build-locales`
   (inside the `frontend` directory).
 
@@ -149,11 +148,11 @@ exit 0
 Project documentation should be in [Markdown
 format](https://www.markdownguide.org/), and in a _docs_
 subdirectory. While it is possible to use HTML in Markdown documents
-for tables and images, it is prefered to use the Markdown style as
+for tables and images, it is preferred to use the Markdown style as
 it's much easier to read.
 
 ### Reviewing Pull Requests
 
-We welcome community members to review Pull Request. The process to
+We welcome community members to review Pull Requests. The process to
 review a PR  is by adding a comment if already reviewed and everything
 looks good, or specifying what change is needed.
