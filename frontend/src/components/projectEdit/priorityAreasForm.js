@@ -13,7 +13,7 @@ import { MappedIcon, WasteIcon, MappedSquareIcon, FileImportIcon } from '../svgI
 import { CHART_COLOURS, baseLayers, DEFAULT_MAP_STYLE } from '../../config';
 import { BasemapMenu } from '../basemapMenu';
 import {
-  verifyGeometry,
+  verifyPriorityAreas,
   readGeoFile,
   verifyFileFormat,
   verifyFileSize,
@@ -89,9 +89,8 @@ export const PriorityAreasForm = () => {
   };
 
   const verifyAndRenderPriorityArea = (geom) => {
-    const supportedGeoms = ['Polygon'];
     try {
-      let validGeometry = verifyGeometry(geom, supportedGeoms);
+      const validGeometry = verifyPriorityAreas(geom);
       priorityAreas = validGeometry.features.map((g) => g.geometry);
 
       setProjectInfo({ ...projectInfo, priorityAreas: priorityAreas });

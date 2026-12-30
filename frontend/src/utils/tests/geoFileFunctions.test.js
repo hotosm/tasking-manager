@@ -18,6 +18,7 @@ import { MAX_FILESIZE } from '../../config';
 
 import {
   verifyGeometry,
+  verifyPriorityAreas,
   verifyFileSize,
   validateFeature,
   readGeoFile,
@@ -132,5 +133,34 @@ describe('readGeoFile', () => {
     return readGeoFile(file).then((geom) => {
       expect(geom).toEqual(parsedGeometry);
     });
+  });
+});
+
+describe('priority area imports', () => {
+  it('keeps the existing rejection of MultiPolygon uploads', () => {
+    expect(() => verifyPriorityAreas(validMultiPolygonAoi)).toThrow('unsupportedGeom');
+  });
+
+  it('preserves two-dimensional polygons', () => {
+    const input = { type: 'FeatureCollection', features: [PolygonTypeFeature] };
+    const original = JSON.parse(JSON.stringify(input));
+    expect(verifyPriorityAreas(input)).toEqual(original);
+  });
+
+  it('drops KML altitude from both outer and inner rings without rounding positions', async () => {
+    const xml = `<kml xmlns="http://www.opengis.net/kml/2.2"><Placemark><Polygon>
+      <outerBoundaryIs><LinearRing><coordinates>
+        1.123456789,1,0 6,1,2 6,6,3 1.123456789,1,0
+      </coordinates></LinearRing></outerBoundaryIs>
+      <innerBoundaryIs><LinearRing><coordinates>
+        4,2,1 5,3,2 5,2,3 4,2,1
+      </coordinates></LinearRing></innerBoundaryIs>
+    </Polygon></Placemark></kml>`;
+    const input = await readGeoFile(new File([xml], 'priority.kml'));
+    const result = verifyPriorityAreas(input);
+    const [outer, inner] = result.features[0].geometry.coordinates;
+    expect(outer[0]).toEqual([1.123456789, 1]);
+    expect(inner[0]).toEqual([4, 2]);
+    expect([...outer, ...inner].every((point) => point.length === 2)).toBe(true);
   });
 });

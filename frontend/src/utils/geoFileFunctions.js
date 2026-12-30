@@ -47,6 +47,15 @@ export const verifyGeometry = (geom, supportedGeoms) => {
   return geom;
 };
 
+export const verifyPriorityAreas = (geom) => {
+  const areas = verifyGeometry(geom, ['Polygon']);
+  // Priority areas are stored as 2D polygons, but KML may include altitude.
+  for (const { geometry } of areas.features) {
+    geometry.coordinates = geometry.coordinates.map((ring) => ring.map(([lng, lat]) => [lng, lat]));
+  }
+  return areas;
+};
+
 function readFileAsync(file, format) {
   return new Promise((resolve, reject) => {
     let reader = new FileReader();
