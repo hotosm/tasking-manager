@@ -493,15 +493,16 @@ async def get_task_assignments(
         if user is None:
             return forbidden
         try:
+            # abbrev leaves out the task geometries; this only checks access.
             if not await ProjectService.get_project_dto_for_mapper(
-                project_id, user.id, db
+                project_id, user.id, db, abbrev=True
             ):
                 return forbidden
         except ProjectServiceError:
             return forbidden
 
     assignments = await TaskAssignmentService.get_project_assignments(project_id, db)
-    return assignments.model_dump(by_alias=True)
+    return JSONResponse(content=assignments.model_dump(by_alias=True), status_code=200)
 
 
 @router.get("/{username}/tasks/queries/own/invalidated/")

@@ -1,4 +1,5 @@
 import base64
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from httpx import AsyncClient
@@ -13,7 +14,10 @@ from backend.models.postgis.statuses import (
     UserRole,
 )
 from backend.services.users.authentication_service import AuthenticationService
+from backend.models.postgis.task import Task
+from backend.models.postgis.task_assignment import TaskAssignment
 from tests.api.helpers.test_helpers import (
+    TEST_ORGANISATION_ID,
     add_user_to_team,
     assign_team_to_project,
     create_canned_project,
@@ -358,10 +362,69 @@ class TestProjectAssignmentsVisibility(AssignmentFixtures):
         resp = await client.get("/api/v2/projects/999999/tasks/queries/assignments/")
         assert resp.status_code == 404
 
+    async def test_access_check_does_not_load_task_geometries(
+        self, client: AsyncClient
+    ):
+        # The tasks page polls this endpoint, so the check has to stay cheap.
+        await self._set_project(private=True, status=ProjectStatus.PUBLISHED.value)
+        with patch.object(
+            Task, "get_tasks_as_geojson_feature_collection", new_callable=AsyncMock
+        ) as load_geometries:
+            assert await self._assignments(client) == []
+        load_geometries.assert_not_called()
+
 
 @pytest.mark.anyio
 class TestUserAssignedTasksAPI(AssignmentFixtures):
     url = "/api/v2/users/queries/tasks/assigned/"
+
+    @pytest.fixture(autouse=True)
+    async def _publish(self, _setup):
+        await self._set_project(status=ProjectStatus.PUBLISHED.value)
+
+    async def _listed(self, client, user_id=MAPPER_ID, **params):
+        resp = await client.get(self.url, headers=_auth(user_id), params=params)
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["pagination"]["total"] == len(body["tasks"])
+        return [t["taskId"] for t in body["tasks"]]
+
+    async def _give_access(self, access):
+        """Set up one way a user can (or can't) have access to a private project."""
+        if access == "allowed_user":
+            await self.db.execute(
+                "INSERT INTO project_allowed_users (project_id, user_id) VALUES (:p, :u)",
+                {"p": int(self.project_id), "u": MAPPER_ID},
+            )
+        elif access == "admin":
+            await self.db.execute(
+                "UPDATE users SET role = :role WHERE id = :id",
+                {"role": UserRole.ADMIN.value, "id": MAPPER_ID},
+            )
+        elif access == "author":
+            await self._set_project(author_id=MAPPER_ID)
+        elif access == "org_manager":
+            await self._set_project(organisation_id=TEST_ORGANISATION_ID)
+            await self.db.execute(
+                "INSERT INTO organisation_managers (organisation_id, user_id) VALUES (:o, :u)",
+                {"o": TEST_ORGANISATION_ID, "u": MAPPER_ID},
+            )
+        elif access != "none":
+            role = (
+                TeamRoles.READ_ONLY
+                if access == "read_only_team"
+                else TeamRoles.VALIDATOR
+            )
+            await assign_team_to_project(
+                self.project_id, self.team.id, role.value, self.db
+            )
+            await add_user_to_team(
+                self.team,
+                self.mapper,
+                TeamMemberFunctions.MEMBER.value,
+                access != "pending_team_member",
+                self.db,
+            )
 
     async def test_requires_login(self, client: AsyncClient):
         resp = await client.get(self.url)
@@ -422,6 +485,47 @@ class TestUserAssignedTasksAPI(AssignmentFixtures):
         await self._set_task(1, task_status=TaskStatus.INVALIDATED.value)
         resp = await client.get(self.url, headers=_auth(MAPPER_ID))
         assert [t["taskId"] for t in resp.json()["tasks"]] == [1]
+
+    async def test_only_published_projects_are_pending(self, client: AsyncClient):
+        await self._assign(client, {"taskIds": [2], "userId": MAPPER_ID})
+        assert await self._listed(client) == [2]
+
+        await self._set_project(status=ProjectStatus.ARCHIVED.value)
+        assert await self._listed(client) == []
+        assert await self._listed(client, pendingOnly="false") == [2]
+
+        await self._set_project(status=ProjectStatus.DRAFT.value)
+        assert await self._listed(client) == []
+        assert await self._listed(client, pendingOnly="false") == []
+
+    @pytest.mark.parametrize(
+        "access, visible",
+        [
+            ("none", False),
+            ("pending_team_member", False),
+            ("read_only_team", False),
+            ("team_member", True),
+            ("allowed_user", True),
+            ("org_manager", True),
+            ("author", True),
+            ("admin", True),
+        ],
+    )
+    async def test_private_projects_need_access(
+        self, client: AsyncClient, access, visible
+    ):
+        await self._assign(client, {"taskIds": [2], "userId": MAPPER_ID})
+        await self._set_project(private=True)
+        await self._give_access(access)
+
+        expected = [2] if visible else []
+        assert await self._listed(client) == expected
+        assert await self._listed(client, pendingOnly="false") == expected
+        # Same rule as opening the project's tasks.
+        resp = await client.get(
+            f"/api/v2/projects/{self.project_id}/tasks/", headers=_auth(MAPPER_ID)
+        )
+        assert resp.status_code == (200 if visible else 403)
 
     async def test_invalid_stage_returns_400(self, client: AsyncClient):
         resp = await client.get(
@@ -524,6 +628,32 @@ class TestAssignmentLockEnforcement(AssignmentFixtures):
 
         resp = await client.post(url, headers=_auth(MAPPER_ID), json={"taskIds": [3]})
         assert resp.status_code == 200
+
+    async def test_enforced_validation_lock_of_several_tasks(self, client: AsyncClient):
+        await self._enforce()
+        url = f"/api/v2/projects/{self.project_id}/tasks/actions/lock-for-validation/"
+        await self._assign(
+            client, {"taskIds": [1], "userId": MAPPER_ID, "stage": "VALIDATION"}
+        )
+        await self._assign(
+            client, {"taskIds": [3], "teamId": self.team.id, "stage": "VALIDATION"}
+        )
+        body = {"taskIds": [1, 3]}
+        resp = await client.post(url, headers=_auth(MAPPER_ID), json=body)
+        assert resp.status_code == 403
+        assert "Task 3 " in resp.json()["Error"]
+
+        await add_user_to_team(
+            self.team, self.mapper, TeamMemberFunctions.MEMBER.value, True, self.db
+        )
+        with patch.object(
+            TaskAssignment,
+            "get_enforced_for_others",
+            wraps=TaskAssignment.get_enforced_for_others,
+        ) as check:
+            resp = await client.post(url, headers=_auth(MAPPER_ID), json=body)
+        assert resp.status_code == 200
+        assert check.call_count == 1  # one query, however many tasks are selected
 
     async def test_resuming_own_lock_is_unaffected(self, client: AsyncClient):
         await self._set_task(

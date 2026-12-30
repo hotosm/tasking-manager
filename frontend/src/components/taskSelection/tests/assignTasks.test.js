@@ -163,6 +163,17 @@ describe('AssignmentConflictAlert', () => {
   });
 });
 
+describe('AssignmentConflictAlert without tasks left', () => {
+  it('explains that everything available is assigned to other people', () => {
+    render(
+      <IntlProviders>
+        <AssignmentConflictAlert assignments={[]} isBlocking={true} />
+      </IntlProviders>,
+    );
+    expect(screen.getByText(/all the available tasks are assigned/i)).toBeInTheDocument();
+  });
+});
+
 describe('TaskSelectionFooter with assignment conflicts', () => {
   const renderFooter = (isAssignmentBlocking) =>
     renderWithRouter(
@@ -240,12 +251,17 @@ describe('AssignModeFooter', () => {
     expect(screen.getByText(/click tasks on the map/i)).toBeInTheDocument();
     expect(screen.getByText('2 tasks selected')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /select tasks in priority areas/i }));
-    await user.click(screen.getByRole('button', { name: /select unassigned tasks/i }));
     await user.click(screen.getByRole('button', { name: /clear selection/i }));
     await user.click(screen.getByRole('button', { name: 'Assign 2 tasks' }));
     await user.click(screen.getByRole('button', { name: 'Unassign 2 tasks' }));
     await user.click(screen.getByRole('button', { name: /done assigning/i }));
-    Object.values(props).forEach((handler) => expect(handler).toHaveBeenCalledTimes(1));
+    const { onSelectUnassigned, ...others } = props;
+    Object.values(others).forEach((handler) => expect(handler).toHaveBeenCalledTimes(1));
+
+    await user.click(screen.getByRole('button', { name: 'Select unassigned tasks to map' }));
+    expect(onSelectUnassigned).toHaveBeenLastCalledWith('MAPPING');
+    await user.click(screen.getByRole('button', { name: 'Select unassigned tasks to validate' }));
+    expect(onSelectUnassigned).toHaveBeenLastCalledWith('VALIDATION');
   });
 
   it('hides the priority area shortcut when the project has none', () => {
@@ -352,6 +368,26 @@ describe('AssignTasksModal', () => {
     await user.click(screen.getByRole('button', { name: 'Assign' }));
     await waitFor(() => expect(close).toHaveBeenCalledTimes(1));
     expect(payload).toEqual({ taskIds: [1, 2], stage: 'MAPPING', notify: true, userId: 1 });
+  });
+
+  it('suggests the stage the selected tasks are waiting for', () => {
+    renderModal({ taskStatusById: { 1: 'MAPPED', 2: 'BADIMAGERY' } });
+    expect(screen.getByRole('radio', { name: 'Validation' })).toBeChecked();
+    expect(screen.queryByText(/already/i)).not.toBeInTheDocument();
+  });
+
+  it('warns before assigning finished or already assigned tasks', async () => {
+    const { user } = renderModal({
+      taskStatusById: { 1: 'MAPPED', 2: 'READY' },
+      assignmentsByTask: groupAssignmentsByTask([userAssignment]),
+    });
+    expect(screen.getByText(/1 selected task has already passed this stage/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/1 selected task already has an assignee for this stage/i),
+    ).toBeInTheDocument();
+    // neither applies to validation
+    await user.click(screen.getByRole('radio', { name: 'Validation' }));
+    expect(screen.queryByText(/already/i)).not.toBeInTheDocument();
   });
 
   it('can skip notifications', async () => {

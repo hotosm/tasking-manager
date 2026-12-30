@@ -7,7 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { rest } from 'msw';
 
 import { TaskSelection } from '..';
-import { getProjectSummary } from '../../../network/tests/mockData/projects';
+import { activities, getProjectSummary } from '../../../network/tests/mockData/projects';
 import { taskAssignments } from '../../../network/tests/mockData/taskAssignments';
 import { server } from '../../../network/tests/server';
 import { QueryClientProviders, ReduxIntlProviders } from '../../../utils/testWithIntl';
@@ -98,6 +98,40 @@ describe('Task selection with assignments', () => {
     expect(screen.getByRole('button', { name: /map selected task/i })).toBeEnabled();
   });
 
+  describe('when every open task is assigned to someone else', () => {
+    const [, assignedToOther] = taskAssignments.assignments;
+    const enforcedProject = { ...getProjectSummary(123), enforceTaskAssignment: true };
+
+    beforeEach(() => {
+      server.use(
+        rest.get(API_URL + 'projects/:id/tasks/queries/assignments/', (req, res, ctx) =>
+          res(
+            ctx.json({
+              assignments: activities(123).activity.map(({ taskId }) => ({
+                ...assignedToOther,
+                taskId,
+              })),
+            }),
+          ),
+        ),
+      );
+    });
+
+    it('explains it and disables the random task button when assignment is enforced', async () => {
+      login(mapper);
+      setup(enforcedProject);
+      expect(await screen.findByText(/all the available tasks are assigned/i)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /map a task/i })).toBeDisabled();
+    });
+
+    it('still offers a random task to project managers', async () => {
+      login({ ...mapper, role: 'ADMIN' });
+      setup(enforcedProject);
+      expect(await screen.findByText(/You can still work on it/i)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /map a task/i })).toBeEnabled();
+    });
+  });
+
   it('hides the assign mode from users who cannot manage the project', async () => {
     login(mapper);
     setup(getProjectSummary(123));
@@ -105,14 +139,39 @@ describe('Task selection with assignments', () => {
     expect(screen.queryByRole('button', { name: 'Assign tasks' })).not.toBeInTheDocument();
   });
 
+  it('selects unassigned tasks for one stage and suggests that stage', async () => {
+    login({ ...mapper, role: 'ADMIN' });
+    const { user } = setup(getProjectSummary(123));
+    // wait for the assignments to load
+    await screen.findAllByText('another_mapper');
+    await user.click(await screen.findByRole('button', { name: 'Assign tasks' }));
+    const waitingForValidation = activities(123).activity.filter((task) =>
+      ['MAPPED', 'BADIMAGERY', 'LOCKED_FOR_VALIDATION'].includes(task.taskStatus),
+    );
+    const assignedForValidation = taskAssignments.assignments
+      .filter((assignment) => assignment.stage === 'VALIDATION')
+      .map((assignment) => assignment.taskId);
+    const expected = waitingForValidation.filter(
+      (task) => !assignedForValidation.includes(task.taskId),
+    ).length;
+    await user.click(
+      await screen.findByRole('button', { name: 'Select unassigned tasks to validate' }),
+    );
+    await user.click(
+      await screen.findByRole('button', { name: new RegExp(`^Assign ${expected} tasks?$`) }),
+    );
+    expect(await screen.findByRole('radio', { name: 'Validation' })).toBeChecked();
+    expect(screen.queryByText(/already passed this stage/i)).not.toBeInTheDocument();
+  });
+
   it('lets project managers select tasks and open the assign dialog', async () => {
     login({ ...mapper, role: 'ADMIN' });
     const { user } = setup(getProjectSummary(123));
     await user.click(await screen.findByRole('button', { name: 'Assign tasks' }));
     expect(await screen.findByText('0 tasks selected')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /select unassigned tasks/i }));
+    await user.click(screen.getByRole('button', { name: 'Select unassigned tasks to map' }));
     // the footer switches to the assignment actions for the selection
-    const assignButton = await screen.findByRole('button', { name: /^Assign \d+ tasks$/ });
+    const assignButton = await screen.findByRole('button', { name: /^Assign \d+ tasks?$/ });
     expect(assignButton).toBeEnabled();
     await user.click(assignButton);
     expect(await screen.findByRole('tab', { name: 'User' })).toBeInTheDocument();
@@ -122,7 +181,7 @@ describe('Task selection with assignments', () => {
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     await user.click(screen.getByRole('button', { name: /done assigning/i }));
     await waitFor(() =>
-      expect(screen.queryByRole('button', { name: /^Assign \d+ tasks$/ })).not.toBeInTheDocument(),
+      expect(screen.queryByRole('button', { name: /^Assign \d+ tasks?$/ })).not.toBeInTheDocument(),
     );
   });
 });

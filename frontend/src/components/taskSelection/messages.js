@@ -1019,6 +1019,11 @@ export default defineMessages({
     defaultMessage:
       '{count, plural, one {This task is} other {Some of these tasks are}} assigned to {assignees}. In this project only the assignee can work on assigned tasks.',
   },
+  noTasksLeftForUser: {
+    id: 'project.tasks.assignment.other.none_left',
+    defaultMessage:
+      'All the available tasks are assigned to other people, and in this project only the assignee can work on assigned tasks. Ask a project manager to assign a task to you.',
+  },
   assignTasksMode: {
     id: 'project.tasks.assignment.mode.enter',
     defaultMessage: 'Assign tasks',
@@ -1035,9 +1040,17 @@ export default defineMessages({
     id: 'project.tasks.assignment.select.priority_areas',
     defaultMessage: 'Select tasks in priority areas',
   },
-  selectUnassignedTasks: {
-    id: 'project.tasks.assignment.select.unassigned',
-    defaultMessage: 'Select unassigned tasks',
+  selectUnassigned_MAPPING: {
+    id: 'project.tasks.assignment.select.unassigned.mapping',
+    defaultMessage: 'Select unassigned tasks to map',
+  },
+  selectUnassigned_VALIDATION: {
+    id: 'project.tasks.assignment.select.unassigned.validation',
+    defaultMessage: 'Select unassigned tasks to validate',
+  },
+  noUnassignedTasks: {
+    id: 'project.tasks.assignment.select.unassigned.none',
+    defaultMessage: 'No unassigned tasks are waiting for this stage.',
   },
   clearSelection: {
     id: 'project.tasks.assignment.select.clear',
@@ -1106,6 +1119,16 @@ export default defineMessages({
   notifyAssignees: {
     id: 'project.tasks.assignment.modal.notify',
     defaultMessage: 'Notify the assignee (team assignments notify every active member)',
+  },
+  stageDoneWarning: {
+    id: 'project.tasks.assignment.modal.stage_done',
+    defaultMessage:
+      '{number, plural, one {# selected task has} other {# selected tasks have}} already passed this stage, so the assignee will have nothing to do on {number, plural, one {it} other {them}}.',
+  },
+  stageAssignedWarning: {
+    id: 'project.tasks.assignment.modal.stage_assigned',
+    defaultMessage:
+      '{number, plural, one {# selected task already has} other {# selected tasks already have}} an assignee for this stage, who will be replaced.',
   },
   assign: {
     id: 'project.tasks.assignment.modal.assign',

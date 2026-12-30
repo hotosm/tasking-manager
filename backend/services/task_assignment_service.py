@@ -331,33 +331,25 @@ class TaskAssignmentService:
         )
 
     @staticmethod
-    async def user_may_lock(
+    async def get_tasks_reserved_for_others(
         project_id: int,
-        task_id: int,
+        task_ids: List[int],
         user_id: int,
         stage: TaskAssignmentStage,
         db: Database,
-    ) -> bool:
+    ) -> List[int]:
         """
-        Whether a task's assignment lets this user lock it for the given stage.
+        The tasks whose assignment stops this user from locking them for the given stage.
 
-        Only restricts anything when the project enforces assignment and the task has an
-        assignment for this stage. The normal mapping/validation permission checks still
-        apply on top of this; an assignment never grants permission.
+        Only restricts anything when the project enforces assignment, and never restricts
+        project managers. The normal mapping/validation permission checks still apply on
+        top of this; an assignment never grants permission.
         """
-        assignment = await TaskAssignment.get_for_task_stage(
-            project_id, task_id, stage, db
+        reserved = await TaskAssignment.get_enforced_for_others(
+            project_id, task_ids, user_id, stage, db
         )
-        if assignment is None or not assignment["enforce_task_assignment"]:
-            return True
-        if assignment["assignee_user_id"] == user_id:
-            return True
-        if assignment[
-            "assignee_team_id"
-        ] is not None and await TeamService.is_user_an_active_team_member(
-            assignment["assignee_team_id"], user_id, db
-        ):
-            return True
-        return await ProjectAdminService.is_user_action_permitted_on_project(
+        if reserved and await ProjectAdminService.is_user_action_permitted_on_project(
             user_id, project_id, db
-        )
+        ):
+            return []
+        return reserved

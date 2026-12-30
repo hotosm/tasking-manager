@@ -10,6 +10,9 @@ import {
   mergeAssignmentsIntoTasks,
   getRandomTaskByAction,
   getAssignmentConflicts,
+  getSuggestedStage,
+  getUnassignedTaskIds,
+  countStageOverlaps,
 } from '../taskAssignments';
 
 const userAssignment = (taskId, stage, userId, username = `user${userId}`) => ({
@@ -186,14 +189,20 @@ describe('mergeAssignmentsIntoTasks', () => {
     expect(tasks.features[0].properties.mappingAssignee).toBeUndefined();
   });
 
-  it('returns empty assignment properties when there are no assignments', () => {
-    const merged = mergeAssignmentsIntoTasks(tasks, {}, 10, []);
-    expect(merged.features[0].properties).toMatchObject({
+  it('returns empty assignment properties for tasks without an assignment', () => {
+    const onlyTask1 = groupAssignmentsByTask([userAssignment(1, 'MAPPING', 10)]);
+    const merged = mergeAssignmentsIntoTasks(tasks, onlyTask1, 10, []);
+    expect(merged.features[1].properties).toMatchObject({
       mappingAssignee: '',
       validationAssignee: '',
       assignmentMarker: '',
       assignedToMe: false,
     });
+  });
+
+  it('returns the same object when the project has no assignments', () => {
+    expect(mergeAssignmentsIntoTasks(tasks, {}, 10, [])).toBe(tasks);
+    expect(mergeAssignmentsIntoTasks(tasks, undefined, 10, [])).toBe(tasks);
   });
 
   it('passes through missing data', () => {
@@ -291,6 +300,50 @@ describe('getRandomTaskByAction', () => {
         getRandomTaskByAction(activities, 'validateATask', { assignmentsByTask, userId: 10 }),
       ).toBe(5);
     }
+  });
+});
+
+describe('assigning by stage', () => {
+  const taskStatusById = {
+    1: 'READY',
+    2: 'INVALIDATED',
+    3: 'MAPPED',
+    4: 'BADIMAGERY',
+    5: 'VALIDATED',
+    6: 'READY',
+    7: 'MAPPED',
+  };
+  const context = {
+    taskStatusById,
+    assignmentsByTask: groupAssignmentsByTask([
+      userAssignment(6, 'MAPPING', 10),
+      userAssignment(3, 'MAPPING', 10),
+      userAssignment(7, 'VALIDATION', 11),
+    ]),
+  };
+
+  it('selects unassigned tasks of one stage only', () => {
+    expect(getUnassignedTaskIds('MAPPING', context)).toEqual([1, 2]);
+    // a finished mapping assignment doesn't count as a validation assignment
+    expect(getUnassignedTaskIds('VALIDATION', context)).toEqual([3, 4]);
+    expect(getUnassignedTaskIds('MAPPING')).toEqual([]);
+  });
+
+  it('suggests validation only when every task waits for it', () => {
+    expect(getSuggestedStage([3, 4], taskStatusById)).toBe('VALIDATION');
+    expect(getSuggestedStage([1, 3], taskStatusById)).toBe('MAPPING');
+    expect(getSuggestedStage([5], taskStatusById)).toBe('MAPPING');
+    expect(getSuggestedStage([], taskStatusById)).toBe('MAPPING');
+    expect(getSuggestedStage([3])).toBe('MAPPING');
+  });
+
+  it('counts tasks that are finished or already assigned for the stage', () => {
+    expect(countStageOverlaps([1, 3, 5, 6], 'MAPPING', context)).toEqual({ done: 2, assigned: 2 });
+    expect(countStageOverlaps([1, 3, 5, 7], 'VALIDATION', context)).toEqual({
+      done: 1,
+      assigned: 1,
+    });
+    expect(countStageOverlaps([1, 2], 'MAPPING')).toEqual({ done: 0, assigned: 0 });
   });
 });
 

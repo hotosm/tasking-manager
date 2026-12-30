@@ -19,9 +19,9 @@ import { Alert } from '../alert';
 import { getAssigneeName } from '../../utils/taskAssignments';
 import { ButtonDivider } from './assignTasks';
 
-export function AssignmentConflictAlert({ assignments, isBlocking }) {
+export function AssignmentConflictAlert({ assignments = [], isBlocking }) {
   const intl = useIntl();
-  if (!assignments || !assignments.length) return null;
+  if (!assignments.length && !isBlocking) return null;
   const assignees = Array.from(
     new Set(
       assignments.map((assignment) =>
@@ -34,10 +34,14 @@ export function AssignmentConflictAlert({ assignments, isBlocking }) {
   return (
     <div className="w-100 cf pt2">
       <Alert type={isBlocking ? 'error' : 'warning'} compact>
-        <FormattedMessage
-          {...messages[isBlocking ? 'assignedToOtherBlocked' : 'assignedToOtherWarning']}
-          values={{ count: assignments.length, assignees }}
-        />
+        {assignments.length ? (
+          <FormattedMessage
+            {...messages[isBlocking ? 'assignedToOtherBlocked' : 'assignedToOtherWarning']}
+            values={{ count: assignments.length, assignees }}
+          />
+        ) : (
+          <FormattedMessage {...messages.noTasksLeftForUser} />
+        )}
       </Alert>
     </div>
   );

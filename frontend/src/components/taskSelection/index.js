@@ -14,9 +14,9 @@ import { useEditProjectAllowed } from '../../hooks/UsePermissions';
 import { getTaskAction, userCanValidate } from '../../utils/projectPermissions';
 import { updateTasksStatus } from '../../utils/updateTasksStatus';
 import {
-  getActiveStage,
   getAssignmentConflicts,
   getRandomTaskByAction,
+  getUnassignedTaskIds,
   groupAssignmentsByTask,
   mergeAssignmentsIntoTasks,
 } from '../../utils/taskAssignments';
@@ -123,25 +123,21 @@ export function TaskSelection({ project }: Object) {
   );
   const assignmentsByTask = useMemo(() => groupAssignmentsByTask(assignments), [assignments]);
 
-  const tasks = useMemo(
-    () =>
-      tasksData && activities
-        ? mergeAssignmentsIntoTasks(
-            updateTasksStatus(tasksData, activities),
-            assignmentsByTask,
-            user.id,
-            userTeamIds,
-          )
-        : undefined,
-    [tasksData, activities, assignmentsByTask, user.id, userTeamIds],
+  const tasksWithStatus = useMemo(
+    () => (tasksData && activities ? updateTasksStatus(tasksData, activities) : undefined),
+    [tasksData, activities],
   );
+  const tasks = useMemo(
+    () => mergeAssignmentsIntoTasks(tasksWithStatus, assignmentsByTask, user.id, userTeamIds),
+    [tasksWithStatus, assignmentsByTask, user.id, userTeamIds],
+  );
+  const assignmentContext = { assignmentsByTask, userId: user.id, userTeamIds };
+  // with enforced assignment, tasks assigned to others can't be locked (managers are exempt)
+  const canLockOthersTasks = !project.enforceTaskAssignment || isProjectManager;
   const randomTask = activities && [
     getRandomTaskByAction(activities.activity, taskAction, {
-      assignmentsByTask,
-      userId: user.id,
-      userTeamIds,
-      // with enforced assignment, tasks assigned to others can't be locked (managers are exempt)
-      allowOthersAssigned: !project.enforceTaskAssignment || isProjectManager,
+      ...assignmentContext,
+      allowOthersAssigned: canLockOthersTasks,
     }),
   ];
   const isValidationAllowed = user && userTeams && userCanValidate(user, project, userTeams.teams);
@@ -333,13 +329,18 @@ export function TaskSelection({ project }: Object) {
   );
   // selected tasks the project manager meant for someone else
   const assignmentConflicts = getAssignmentConflicts(curatedSelectedTasks, taskAction, {
-    assignmentsByTask,
+    ...assignmentContext,
     taskStatusById,
-    userId: user.id,
-    userTeamIds,
   });
+  // no random task to offer, but there would be one if tasks assigned to others were allowed
+  const onlyOthersTasksLeft =
+    !canLockOthersTasks &&
+    !!randomTask &&
+    curatedSelectedTasks === randomTask &&
+    randomTask[0] === undefined &&
+    getRandomTaskByAction(activities.activity, taskAction, assignmentContext) !== undefined;
   const isAssignmentBlocking =
-    !!project.enforceTaskAssignment && !isProjectManager && assignmentConflicts.length > 0;
+    !canLockOthersTasks && (assignmentConflicts.length > 0 || onlyOthersTasksLeft);
 
   const toggleAssignSelection = (taskId) =>
     setAssignSelection((current) =>
@@ -370,15 +371,13 @@ export function TaskSelection({ project }: Object) {
     }
   };
 
-  const selectUnassignedTasks = () => {
-    const taskIds = (tasks?.features || [])
-      .map((task) => task.properties)
-      .filter((task) => {
-        const stage = getActiveStage(task.taskStatus);
-        return stage && !assignmentsByTask[task.taskId]?.[stage];
-      })
-      .map((task) => task.taskId);
-    addToAssignSelection(taskIds);
+  const selectUnassignedTasks = (stage) => {
+    const taskIds = getUnassignedTaskIds(stage, { assignmentsByTask, taskStatusById });
+    if (taskIds.length) {
+      addToAssignSelection(taskIds);
+    } else {
+      toast(<FormattedMessage {...messages.noUnassignedTasks} />);
+    }
   };
 
   const onAssignmentsChanged = () => {
@@ -536,6 +535,8 @@ export function TaskSelection({ project }: Object) {
               <AssignTasksModal
                 project={project}
                 taskIds={assignSelection}
+                assignmentsByTask={assignmentsByTask}
+                taskStatusById={taskStatusById}
                 close={close}
                 onSuccess={onAssignmentsChanged}
               />

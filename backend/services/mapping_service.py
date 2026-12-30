@@ -128,9 +128,9 @@ class MappingService:
                     raise MappingServiceError(
                         f"{error_reason}- Mapping not allowed because: {error_reason}"
                     )
-            if not await TaskAssignmentService.user_may_lock(
+            if await TaskAssignmentService.get_tasks_reserved_for_others(
                 lock_task_dto.project_id,
-                lock_task_dto.task_id,
+                [lock_task_dto.task_id],
                 lock_task_dto.user_id,
                 TaskAssignmentStage.MAPPING,
                 db,

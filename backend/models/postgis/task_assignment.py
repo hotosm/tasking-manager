@@ -16,7 +16,13 @@ from sqlalchemy import (
 )
 
 from backend.db import Base
-from backend.models.postgis.statuses import TaskAssignmentStage, TaskStatus
+from backend.models.postgis.statuses import (
+    ProjectStatus,
+    TaskAssignmentStage,
+    TaskStatus,
+    TeamRoles,
+    UserRole,
+)
 from backend.models.postgis.utils import timestamp
 
 # Task statuses in which an assignment for each stage is still actionable by the assignee.
@@ -32,6 +38,29 @@ PENDING_STATUSES = {
         TaskStatus.LOCKED_FOR_VALIDATION.value,
     ],
 }
+
+# SQL form of the private project rules in ProjectService.get_project_dto_for_mapper.
+PROJECT_ACCESS_FILTER = """(
+    p.private IS NOT TRUE
+    OR p.author_id = :user_id
+    OR EXISTS (
+        SELECT 1 FROM project_allowed_users pau
+        WHERE pau.project_id = p.id AND pau.user_id = :user_id
+    )
+    OR EXISTS (
+        SELECT 1 FROM project_teams pt
+        JOIN team_members m ON m.team_id = pt.team_id
+        WHERE pt.project_id = p.id AND m.user_id = :user_id AND m.active = TRUE
+        AND pt.role = ANY(CAST(:access_roles AS integer[]))
+    )
+    OR EXISTS (
+        SELECT 1 FROM organisation_managers om
+        WHERE om.organisation_id = p.organisation_id AND om.user_id = :user_id
+    )
+    OR EXISTS (
+        SELECT 1 FROM users u WHERE u.id = :user_id AND u.role = :admin_role
+    )
+)"""
 
 
 class TaskAssignment(Base):
@@ -181,25 +210,44 @@ class TaskAssignment(Base):
         return await db.fetch_all(query, values={"project_id": project_id})
 
     @staticmethod
-    async def get_for_task_stage(
-        project_id: int, task_id: int, stage: TaskAssignmentStage, db: Database
-    ):
-        """The assignment for one task and stage, plus the project's enforcement flag."""
+    async def get_enforced_for_others(
+        project_id: int,
+        task_ids: List[int],
+        user_id: int,
+        stage: TaskAssignmentStage,
+        db: Database,
+    ) -> List[int]:
+        """
+        Which of the tasks are assigned to someone other than the user, or to a team they
+        are not an active member of. Empty unless the project enforces task assignment.
+        """
         query = """
-            SELECT
-                ta.assignee_user_id,
-                ta.assignee_team_id,
-                p.enforce_task_assignment
+            SELECT ta.task_id
             FROM task_assignments ta
             JOIN projects p ON p.id = ta.project_id
             WHERE ta.project_id = :project_id
-            AND ta.task_id = :task_id
+            AND ta.task_id = ANY(CAST(:task_ids AS integer[]))
             AND ta.stage = :stage
+            AND p.enforce_task_assignment
+            AND ta.assignee_user_id IS DISTINCT FROM :user_id
+            AND NOT EXISTS (
+                SELECT 1 FROM team_members tm
+                WHERE tm.team_id = ta.assignee_team_id
+                AND tm.user_id = :user_id
+                AND tm.active = TRUE
+            )
+            ORDER BY ta.task_id
         """
-        return await db.fetch_one(
+        rows = await db.fetch_all(
             query,
-            values={"project_id": project_id, "task_id": task_id, "stage": stage.value},
+            values={
+                "project_id": project_id,
+                "task_ids": list(task_ids),
+                "user_id": user_id,
+                "stage": stage.value,
+            },
         )
+        return [row["task_id"] for row in rows]
 
     @staticmethod
     async def copy_to_tasks(
@@ -249,19 +297,35 @@ class TaskAssignment(Base):
         preferred_locale: str = "en",
     ):
         """
-        Tasks assigned to a user directly or through a team they are an active member of.
+        Tasks assigned to a user directly or through a team they are an active member of,
+        on projects they can open. Pending tasks are limited to published projects.
         Returns (rows, total).
         """
         filters = [
+            # The array sub-select, unlike IN, lets both assignee indexes be used.
             """(
                 ta.assignee_user_id = :user_id
-                OR ta.assignee_team_id IN (
+                OR ta.assignee_team_id = ANY(ARRAY(
                     SELECT team_id FROM team_members
                     WHERE user_id = :user_id AND active = TRUE
-                )
-            )"""
+                ))
+            )""",
+            PROJECT_ACCESS_FILTER,
+            "p.status = ANY(CAST(:project_statuses AS integer[]))",
         ]
-        values = {"user_id": user_id}
+        project_statuses = [ProjectStatus.PUBLISHED.value]
+        if not pending_only:
+            project_statuses.append(ProjectStatus.ARCHIVED.value)
+        values = {
+            "user_id": user_id,
+            "project_statuses": project_statuses,
+            "admin_role": UserRole.ADMIN.value,
+            "access_roles": [
+                TeamRoles.MAPPER.value,
+                TeamRoles.VALIDATOR.value,
+                TeamRoles.PROJECT_MANAGER.value,
+            ],
+        }
         if project_id is not None:
             filters.append("ta.project_id = :project_id")
             values["project_id"] = project_id
@@ -294,6 +358,7 @@ class TaskAssignment(Base):
             SELECT COUNT(*)
             FROM task_assignments ta
             JOIN tasks t ON t.id = ta.task_id AND t.project_id = ta.project_id
+            JOIN projects p ON p.id = ta.project_id
             WHERE {where}
         """
         total = await db.fetch_val(count_query, values=values)

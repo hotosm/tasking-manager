@@ -515,7 +515,8 @@ async def get_tasks_assigned_to_user(
     db: Database = Depends(get_db),
 ):
     """
-    Gets tasks assigned to the logged in user, directly or through their teams
+    Gets tasks assigned to the logged in user, directly or through their teams.
+    Draft projects and private projects the user can't open are left out.
     ---
     tags:
         - mapping
@@ -542,7 +543,9 @@ async def get_tasks_assigned_to_user(
           enum: [MAPPING, VALIDATION]
         - in: query
           name: pendingOnly
-          description: Only tasks waiting for the assignee to map or validate
+          description: >
+            Only tasks on published projects that are waiting for the assignee to map
+            or validate. When false, finished tasks and archived projects are included.
           type: boolean
           default: true
         - in: query

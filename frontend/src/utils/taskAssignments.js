@@ -47,6 +47,37 @@ export function getActiveStage(taskStatus) {
   return null;
 }
 
+/** The stage to suggest for a selection: validation only when all its tasks wait for it. */
+export function getSuggestedStage(taskIds, taskStatusById = {}) {
+  return taskIds.length > 0 &&
+    taskIds.every((taskId) => getActiveStage(taskStatusById[taskId]) === 'VALIDATION')
+    ? 'VALIDATION'
+    : 'MAPPING';
+}
+
+/** Ids of the tasks that are waiting on the given stage and have no assignment for it. */
+export function getUnassignedTaskIds(stage, { assignmentsByTask = {}, taskStatusById = {} } = {}) {
+  return Object.keys(taskStatusById)
+    .map(Number)
+    .filter(
+      (taskId) =>
+        getActiveStage(taskStatusById[taskId]) === stage && !assignmentsByTask[taskId]?.[stage],
+    );
+}
+
+/** How many of the tasks are already finished, or already assigned, for the given stage. */
+export function countStageOverlaps(
+  taskIds,
+  stage,
+  { assignmentsByTask = {}, taskStatusById = {} } = {},
+) {
+  return {
+    done: taskIds.filter((taskId) => getAssignmentStatus(stage, taskStatusById[taskId]) === 'done')
+      .length,
+    assigned: taskIds.filter((taskId) => assignmentsByTask[taskId]?.[stage]).length,
+  };
+}
+
 /** The assignment stage that a task-selection action works on, or null. */
 export function getStageForTaskAction(taskAction) {
   if (MAPPING_ACTIONS.includes(taskAction)) return 'MAPPING';
@@ -93,14 +124,15 @@ export function isAssignedToUser(assignment, userId, userTeamIds) {
  * - mappingAssigneeIsTeam / validationAssigneeIsTeam
  * - assignmentMarker: 'mine' | 'other' | '' for the stage the task is currently waiting on
  * - assignedToMe: true when that assignment is to the user or one of their teams
+ * Returns the same object when nothing is assigned, so the map isn't redrawn for no reason.
  */
 export function mergeAssignmentsIntoTasks(tasks, assignmentsByTask, userId, userTeamIds) {
-  if (!tasks || !tasks.features) return tasks;
+  if (!tasks?.features || !Object.keys(assignmentsByTask || {}).length) return tasks;
   return {
     ...tasks,
     features: tasks.features.map((feature) => {
       const { taskId, taskStatus } = feature.properties;
-      const taskAssignments = (assignmentsByTask && assignmentsByTask[taskId]) || {};
+      const taskAssignments = assignmentsByTask[taskId] || {};
       const activeStage = getActiveStage(taskStatus);
       const activeAssignment = activeStage ? taskAssignments[activeStage] : null;
       const relation = getAssignmentRelation(activeAssignment, userId, userTeamIds);

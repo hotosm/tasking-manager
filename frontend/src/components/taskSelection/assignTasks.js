@@ -11,6 +11,11 @@ import { CheckBoxInput } from '../formInputs';
 import { UserSearchSelect } from '../user/userSearchSelect';
 import { assignTasks, unassignTasks } from '../../api/projects';
 import api from '../../api/apiClient';
+import {
+  ASSIGNMENT_STAGES,
+  countStageOverlaps,
+  getSuggestedStage,
+} from '../../utils/taskAssignments';
 
 const radioClasses = 'radio-input input-reset pointer v-mid dib h2 w2 mr2 br-100 ba b--blue-light';
 const tabClasses = 'pointer bn bg-transparent f5 pb2 mr4 ph0';
@@ -74,9 +79,15 @@ export function AssignModeFooter({
               <FormattedMessage {...messages.selectTasksInPriorityAreas} />
             </Button>
           )}
-          <Button className={shortcutClasses} onClick={onSelectUnassigned}>
-            <FormattedMessage {...messages.selectUnassignedTasks} />
-          </Button>
+          {ASSIGNMENT_STAGES.map((stage) => (
+            <Button
+              key={stage}
+              className={shortcutClasses}
+              onClick={() => onSelectUnassigned(stage)}
+            >
+              <FormattedMessage {...messages[`selectUnassigned_${stage}`]} />
+            </Button>
+          ))}
           <Button className={shortcutClasses} onClick={onClearSelection} disabled={!number}>
             <FormattedMessage {...messages.clearSelection} />
           </Button>
@@ -163,14 +174,21 @@ function TeamSearchSelect({ projectTeams, value, onChange }) {
   );
 }
 
-export function AssignTasksModal({ project, taskIds, close, onSuccess }) {
+export function AssignTasksModal({
+  project,
+  taskIds,
+  assignmentsByTask,
+  taskStatusById,
+  close,
+  onSuccess,
+}) {
   const intl = useIntl();
   const token = useSelector((state) => state.auth.token);
   const locale = useSelector((state) => state.preferences.locale);
   const [assigneeType, setAssigneeType] = useState('USER');
   const [user, setUser] = useState(null);
   const [team, setTeam] = useState(null);
-  const [stage, setStage] = useState('MAPPING');
+  const [stage, setStage] = useState(() => getSuggestedStage(taskIds, taskStatusById));
   const [notify, setNotify] = useState(true);
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState(null);
@@ -178,6 +196,7 @@ export function AssignTasksModal({ project, taskIds, close, onSuccess }) {
 
   const number = taskIds.length;
   const assignee = assigneeType === 'USER' ? user : team;
+  const overlaps = countStageOverlaps(taskIds, stage, { assignmentsByTask, taskStatusById });
 
   const submit = () => {
     if (!assignee) return;
@@ -279,11 +298,26 @@ export function AssignTasksModal({ project, taskIds, close, onSuccess }) {
         </p>
         <StageRadios
           name="assign-stage"
-          options={['MAPPING', 'VALIDATION']}
+          options={ASSIGNMENT_STAGES}
           value={stage}
           onChange={setStage}
         />
       </div>
+      {(overlaps.done > 0 || overlaps.assigned > 0) && (
+        <div className="mt3">
+          <Alert type="warning" compact>
+            {overlaps.done > 0 && (
+              <FormattedMessage {...messages.stageDoneWarning} values={{ number: overlaps.done }} />
+            )}{' '}
+            {overlaps.assigned > 0 && (
+              <FormattedMessage
+                {...messages.stageAssignedWarning}
+                values={{ number: overlaps.assigned }}
+              />
+            )}
+          </Alert>
+        </div>
+      )}
       <div className="mt3 flex items-center">
         <CheckBoxInput isActive={notify} changeState={() => setNotify(!notify)} />
         <span className="pl2 f6">
@@ -348,7 +382,7 @@ export function UnassignTasksModal({ project, taskIds, close, onSuccess }) {
       </p>
       <StageRadios
         name="unassign-stage"
-        options={['BOTH', 'MAPPING', 'VALIDATION']}
+        options={['BOTH', ...ASSIGNMENT_STAGES]}
         value={stage}
         onChange={setStage}
       />
