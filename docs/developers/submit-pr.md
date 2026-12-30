@@ -9,7 +9,7 @@ if possible.
 It's better to have multiple PRs with a scope limited to the specific
 issue being worked on, than one large one covering multiple
 issues. Also creating a PR in draft mode and continuing to commit to
-it works fine, but does get confusing for the reviwers. A PR in draft
+it works fine, but does get confusing for the reviewers. A PR in draft
 mode for more than a short time runs the risk of being ignored.
 
 ## Tests and coverage
