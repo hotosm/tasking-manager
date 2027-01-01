@@ -278,7 +278,7 @@ function RapidEditor({
     return () => {
       cancelled = true;
       if (dom && containerRoot?.contains(dom)) {
-        containerRoot.removeChild(dom);
+        dom.remove();
       }
       if (context?.systems?.editor) {
         const editSystem = context.systems.editor;
