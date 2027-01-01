@@ -152,18 +152,44 @@ function RapidEditor({
   // Unfortunately, Rapid doesn't use a public CDN itself, so we cannot reuse that.
   useEffect(() => {
     if (!rapidLoaded && !context) {
-      // Add the style element
-      const style = document.createElement('link');
-      style.setAttribute('type', 'text/css');
-      style.setAttribute('rel', 'stylesheet');
-      style.setAttribute('href', baseCdnUrl + 'rapid.css');
-      document.head.appendChild(style);
+      if (window.Rapid !== undefined) {
+        setRapidLoaded(true);
+        return;
+      }
+      let cancelled = false;
+      const cssHref = baseCdnUrl + 'rapid.css';
+      const hasStylesheet = Array.from(
+        document.head.querySelectorAll('link[rel="stylesheet"]'),
+      ).some((el) => el.getAttribute('href') === cssHref);
+      if (!hasStylesheet) {
+        // Add the style element
+        const style = document.createElement('link');
+        style.setAttribute('type', 'text/css');
+        style.setAttribute('rel', 'stylesheet');
+        style.setAttribute('href', cssHref);
+        document.head.appendChild(style);
+      }
       // Now add the editor
-      const script = document.createElement('script');
-      script.src = baseCdnUrl + 'rapid.js';
-      script.async = true;
-      script.onload = () => setRapidLoaded(true);
-      document.body.appendChild(script);
+      const scriptSrc = baseCdnUrl + 'rapid.js';
+      const existingScript = Array.from(document.body.querySelectorAll('script')).find(
+        (el) => el.getAttribute('src') === scriptSrc,
+      );
+      const script = existingScript || document.createElement('script');
+      const handleLoad = () => {
+        if (!cancelled) {
+          setRapidLoaded(true);
+        }
+      };
+      script.addEventListener('load', handleLoad);
+      if (!existingScript) {
+        script.src = scriptSrc;
+        script.async = true;
+        document.body.appendChild(script);
+      }
+      return () => {
+        cancelled = true;
+        script.removeEventListener('load', handleLoad);
+      };
     } else if (context && !rapidLoaded) {
       setRapidLoaded(true);
     }
@@ -173,7 +199,7 @@ function RapidEditor({
     return () => {
       dispatch({ type: 'SET_VISIBILITY', isVisible: true });
     };
-  });
+  }, [dispatch]);
 
   useEffect(() => {
     if (windowInit && context === null && rapidLoaded) {
@@ -222,9 +248,10 @@ function RapidEditor({
   }, [comment, presets, gpxUrl, powerUser, imagery]);
 
   useEffect(() => {
+    let cancelled = false;
     const containerRoot = document.getElementById('rapid-container-root');
     const editListener = () => updateDisableState(setDisable, context.systems.editor);
-    if (context && dom) {
+    if (context && dom && containerRoot) {
       containerRoot.appendChild(dom);
       // init the ui or restart if it was loaded previously
       let promise;
@@ -239,7 +266,7 @@ function RapidEditor({
 
       /* Perform tasks after Rapid has started up */
       promise.then(() => {
-        if (context?.systems?.editor) {
+        if (!cancelled && context?.systems?.editor) {
           /* Keep track of edits */
           const editSystem = context.systems.editor;
 
@@ -249,8 +276,9 @@ function RapidEditor({
       });
     }
     return () => {
-      if (containerRoot?.childNodes && dom in containerRoot.childNodes) {
-        document.getElementById('rapid-container-root')?.removeChild(dom);
+      cancelled = true;
+      if (dom && containerRoot?.contains(dom)) {
+        dom.remove();
       }
       if (context?.systems?.editor) {
         const editSystem = context.systems.editor;
