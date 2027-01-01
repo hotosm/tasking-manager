@@ -7,6 +7,7 @@ from backend.db import get_db
 from backend.models.dtos.user_dto import AuthUserDTO
 from backend.models.postgis.task import Task
 from backend.models.postgis.task_annotation import TaskAnnotation
+from backend.services.project_admin_service import ProjectAdminService
 from backend.services.project_service import ProjectService
 from backend.services.task_annotations_service import TaskAnnotationsService
 from backend.services.users.authentication_service import login_required
@@ -136,12 +137,34 @@ async def post_annotations(
         500:
             description: Internal Server Error
     """
+    # Annotations overwrite project data, so only users who may manage
+    # the project (admin, author, organisation or project manager)
+    # may post them. Being signed in is not enough.
+    if not await ProjectAdminService.is_user_action_permitted_on_project(
+        user.id, project_id, db
+    ):
+        return JSONResponse(
+            content={
+                "Error": "User is not a manager of the project",
+                "SubCode": "UserPermissionError",
+            },
+            status_code=403,
+        )
+
     try:
         annotations = await request.json() or {}
     except Exception as e:
         logger.error(f"Error validating request: {str(e)}")
+        return JSONResponse(
+            content={"Error": "Invalid request body", "SubCode": "InvalidData"},
+            status_code=400,
+        )
 
-    await ProjectService.exists(project_id, db)
+    if not isinstance(annotations.get("tasks"), list):
+        return JSONResponse(
+            content={"Error": "Invalid request body", "SubCode": "InvalidData"},
+            status_code=400,
+        )
 
     task_ids = [t["taskId"] for t in annotations["tasks"]]
 
